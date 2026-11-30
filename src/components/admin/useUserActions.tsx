@@ -8,6 +8,7 @@ import type { MenuItem } from "@/components/ui/menu";
 import { useToast } from "@/components/ui/toast";
 import { useDemoData } from "@/data/provider";
 import type { UserRecord } from "@/data/types";
+import { activityStore } from "@/features/activity-timeline/activityStore";
 
 /** Shared edit / activate / deactivate / block / unblock behaviour for the users table and details page. */
 export function useUserActions(basePath = "/super-admin"): {
@@ -26,6 +27,17 @@ export function useUserActions(basePath = "/super-admin"): {
   const setStatusWithToast = (u: UserRecord, status: UserRecord["status"]) => {
     setStatus(u.id, status);
     const verb = status === "active" ? (u.status === "blocked" ? "unblocked" : "activated") : status === "blocked" ? "blocked" : "deactivated";
+    activityStore.log({
+      title: `User ${verb}: ${u.name}`,
+      description: `${verb.charAt(0).toUpperCase() + verb.slice(1)} player account ${u.id} (@${u.username}).`,
+      category: "user_management",
+      actionType: status === "active" ? "activated" : "deactivated",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: u.name,
+      entityId: u.id,
+      status,
+    });
     toast(`${u.name} was ${verb}.`);
   };
 

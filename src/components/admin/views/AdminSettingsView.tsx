@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { AButton, AInput, Badge, Card, CardHeader, PageHeader } from "@/components/admin/ui";
 import { useToast } from "@/components/ui/toast";
+import { activityStore } from "@/features/activity-timeline/activityStore";
 import { getBackendConfig, isBackendConfigured, saveBackendConfig } from "@/lib/adminBackendApi";
 import { cn } from "@/lib/utils";
 
@@ -43,6 +44,19 @@ export function AdminSettingsView() {
     saveBackendConfig({ baseUrl: apiUrl, token: apiToken });
     const nowConnected = isBackendConfigured({ baseUrl: apiUrl.trim(), token: apiToken.trim() });
     setConnected(nowConnected);
+    activityStore.log({
+      title: nowConnected ? "Backend API connection configured" : "Backend API token cleared",
+      description: nowConnected
+        ? `Saved NestJS backend base URL (${apiUrl.trim()}) and JWT token in browser sessionStorage.`
+        : "Cleared backend JWT token; Super Admin views returned to demo fallback mode.",
+      category: "platform_settings",
+      actionType: "system",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: "NestJS API Connection",
+      entityId: "CFG-API",
+      status: "completed",
+    });
     toast(nowConnected ? "Backend API settings saved for this browser tab." : "Backend API token cleared; using demo fallback.");
   };
 
@@ -50,12 +64,39 @@ export function AdminSettingsView() {
     saveBackendConfig({ baseUrl: "", token: "" });
     setApiToken("");
     setConnected(false);
+    activityStore.log({
+      title: "Backend API disconnected",
+      description: "Cleared NestJS backend credentials from sessionStorage and switched to demo fallback.",
+      category: "platform_settings",
+      actionType: "system",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: "NestJS API Connection",
+      entityId: "CFG-API",
+      status: "completed",
+    });
     toast("Backend API credentials cleared.", "info");
+  };
+
+  const savePlatformSettings = () => {
+    activityStore.log({
+      title: "Platform settings & bonus configuration updated",
+      description: `Saved starting points (welcome ${welcome}, guest ${guest}, daily ${daily}) and controls (registrations: ${flags.registrations ? "on" : "off"}, guests: ${flags.guests ? "on" : "off"}, maintenance: ${flags.maintenance ? "enabled" : "disabled"}).`,
+      category: "platform_settings",
+      actionType: "updated",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: "Platform Settings",
+      entityId: "CFG-PLATFORM",
+      status: "completed",
+      metadata: { welcomeBonus: Number(welcome) || 0, guestStarter: Number(guest) || 0, dailyReward: Number(daily) || 0, maintenanceMode: flags.maintenance },
+    });
+    toast("Platform settings saved (demo local state).");
   };
 
   return (
     <div className="max-w-3xl space-y-6">
-      <PageHeader title="Platform Settings" description="Platform defaults for new players, console behaviour and optional live backend connection." actions={<AButton variant="primary" onClick={() => toast("Platform settings saved (demo local state).")}>Save changes</AButton>} />
+      <PageHeader title="Platform Settings" description="Platform defaults for new players, console behaviour and optional live backend connection." actions={<AButton variant="primary" onClick={savePlatformSettings}>Save changes</AButton>} />
 
       <Card>
         <CardHeader title="Starting points (Demo local state)" description="Virtual points granted automatically. No cash value." />

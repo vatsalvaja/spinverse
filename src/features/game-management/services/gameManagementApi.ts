@@ -1,3 +1,6 @@
+import { activityStore } from "@/features/activity-timeline/activityStore";
+import { notificationsStore } from "@/features/notifications/notificationsStore";
+import { scheduleStore } from "@/features/scheduled-publishing/scheduleStore";
 import { compareSemver, isSemver } from "../lib/semver";
 import { formatBytes, nowIso, uid } from "../lib/format";
 import { installedVersion, publishBlocker, rollbackTargets } from "../lib/derive";
@@ -88,6 +91,18 @@ async function createDraft(input: GameDraftInput): Promise<ManagedGame> {
     updatedAt: at,
   };
   gmStore.setData((d) => ({ ...d, games: [...d.games, game] }));
+  activityStore.log({
+    title: `New game uploaded: ${game.name}`,
+    description: `Uploaded ${input.package.fileName} (${formatBytes(input.package.sizeBytes)}) as draft v${version.version} under ${game.category}.`,
+    category: "game_management",
+    actionType: "created",
+    actor: "Super Admin",
+    actorRole: "Super Admin",
+    entityName: game.name,
+    entityId: game.id,
+    status: "pending",
+    metadata: { version: version.version },
+  });
   return game;
 }
 
@@ -134,6 +149,18 @@ async function uploadVersion(gameId: string, input: { version: string; releaseNo
     validation: idleValidation(),
   };
   gmStore.updateGame(gameId, (x) => touch({ ...x, versions: [...x.versions, version], pendingVersionId: version.id }, [event("uploaded", v, input.fileName)]));
+  activityStore.log({
+    title: `Game version updated for ${g.name}`,
+    description: `Uploaded ${input.fileName} (${formatBytes(input.sizeBytes)}) as version v${v}.`,
+    category: "game_management",
+    actionType: "updated",
+    actor: "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "pending",
+    metadata: { version: v },
+  });
   return version;
 }
 
@@ -202,6 +229,18 @@ async function installVersion(gameId: string, versionId?: string): Promise<Manag
     await runDeployment(g, v, kind);
   } catch (e) {
     gmStore.updateGame(gameId, (x) => ({ ...x, installation: { ...x.installation, status: "failed", failureReason: "Installation failed unexpectedly." } }));
+    activityStore.log({
+      title: `Game deployment failed for ${g.name}`,
+      description: `Installation failed while deploying ${g.name} v${v.version}.`,
+      category: "game_management",
+      actionType: "system",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: g.name,
+      entityId: g.id,
+      status: "failed",
+      metadata: { version: v.version },
+    });
     throw e;
   }
   gmStore.updateGame(gameId, (x) =>
@@ -214,6 +253,18 @@ async function installVersion(gameId: string, versionId?: string): Promise<Manag
       [event("installed", v.version)],
     ),
   );
+  activityStore.log({
+    title: `Game deployment completed for ${g.name}`,
+    description: `Installed and registered ${g.name} v${v.version} (${kind}).`,
+    category: "game_management",
+    actionType: "system",
+    actor: "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "completed",
+    metadata: { version: v.version },
+  });
   return need(gameId);
 }
 
@@ -236,7 +287,50 @@ async function rollback(gameId: string, versionId: string): Promise<ManagedGame>
       [event("rolled_back", target.version, `Rolled back from ${g.installation.installedVersion}`)],
     ),
   );
+  activityStore.log({
+    title: `Game rolled back: ${g.name}`,
+    description: `Rolled back ${g.name} from v${g.installation.installedVersion ?? "—"} to v${target.version}.`,
+    category: "game_management",
+    actionType: "updated",
+    actor: "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "completed",
+    metadata: { version: target.version },
+  });
   return need(gameId);
+}
+
+function cancelConflictingSchedules(gameId: string, matchAction: "publish" | "unpublish" | "all", reason: string) {
+  const cancelled = scheduleStore.cancelConflictingUpcoming(
+    gameId,
+    (item) => matchAction === "all" || item.actionType === matchAction,
+    reason,
+  );
+  for (const item of cancelled) {
+    notificationsStore.push({
+      title: `Schedule cancelled due to manual update: ${item.gameName}`,
+      message: `${item.id} (${item.actionType} on ${item.scheduledDate}) was cancelled: ${reason}`,
+      category: "games",
+      severity: "warning",
+      actor: "Super Admin",
+      href: "/super-admin/scheduled-publishing",
+      actionLabel: "View schedules",
+    });
+    activityStore.log({
+      title: `Conflicting schedule cancelled: ${item.gameName}`,
+      description: `Upcoming ${item.actionType} schedule ${item.id} was cancelled safely: ${reason}`,
+      category: "game_management",
+      actionType: "updated",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: item.gameName,
+      entityId: item.gameId,
+      status: "completed",
+      metadata: { scheduleId: item.id },
+    });
+  }
 }
 
 async function uninstall(gameId: string): Promise<ManagedGame> {
@@ -257,6 +351,7 @@ async function uninstall(gameId: string): Promise<ManagedGame> {
     ),
   );
   gmStore.setJob(null, gameId);
+  cancelConflictingSchedules(gameId, "all", "Game package was manually uninstalled.");
   return need(gameId);
 }
 
@@ -264,27 +359,81 @@ async function uninstall(gameId: string): Promise<ManagedGame> {
 /* Publishing                                                          */
 /* ------------------------------------------------------------------ */
 
-async function publish(gameId: string): Promise<ManagedGame> {
-  await sleep(400);
+function commitPublish(gameId: string, scheduleId?: string): ManagedGame {
   const g = need(gameId);
+  if (g.publishing.status === "published") {
+    throw new GmApiError("This game is already published in the catalog.");
+  }
   const blocker = publishBlocker(g);
   if (blocker) throw new GmApiError(blocker);
   if (g.installation.status === "installing") throw new GmApiError("Wait for the running installation to finish.");
   const v = g.installation.installedVersion!;
+  const note = scheduleId ? `Published via schedule ${scheduleId}` : undefined;
   gmStore.updateGame(gameId, (x) =>
-    touch({ ...x, publishing: { ...x.publishing, status: "published", publishedAt: nowIso(), publishedVersion: v } }, [event("published", v)]),
+    touch({ ...x, publishing: { ...x.publishing, status: "published", publishedAt: nowIso(), publishedVersion: v } }, [event("published", v, note)]),
   );
+  activityStore.log({
+    title: scheduleId ? `Scheduled publish executed: ${g.name}` : `Game published: ${g.name}`,
+    description: scheduleId
+      ? `Scheduled action ${scheduleId} published ${g.name} v${v} to the public player catalog.`
+      : `Published ${g.name} v${v} to the public player catalog.`,
+    category: "game_management",
+    actionType: "published",
+    actor: scheduleId ? "Scheduler (Frontend)" : "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "published",
+    metadata: scheduleId ? { version: v, scheduleId } : { version: v },
+  });
   return need(gameId);
+}
+
+function commitUnpublish(gameId: string, scheduleId?: string): ManagedGame {
+  const g = need(gameId);
+  if (g.publishing.status !== "published") throw new GmApiError("This game is not published.");
+  const prevVersion = g.publishing.publishedVersion ?? "";
+  const note = scheduleId ? `Unpublished via schedule ${scheduleId}` : undefined;
+  gmStore.updateGame(gameId, (x) =>
+    touch({ ...x, publishing: { ...x.publishing, status: "unpublished", publishedVersion: null, maintenance: false } }, [event("unpublished", prevVersion, note)]),
+  );
+  activityStore.log({
+    title: scheduleId ? `Scheduled unpublish executed: ${g.name}` : `Game unpublished: ${g.name}`,
+    description: scheduleId
+      ? `Scheduled action ${scheduleId} removed ${g.name} from the public player catalog while keeping installed files.`
+      : `Removed ${g.name} from the public player catalog while keeping installed files.`,
+    category: "game_management",
+    actionType: "unpublished",
+    actor: scheduleId ? "Scheduler (Frontend)" : "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "unpublished",
+    metadata: scheduleId ? { scheduleId } : undefined,
+  });
+  return need(gameId);
+}
+
+async function publish(gameId: string): Promise<ManagedGame> {
+  await sleep(400);
+  const updated = commitPublish(gameId);
+  cancelConflictingSchedules(gameId, "publish", "Game was manually published before the scheduled time.");
+  return updated;
 }
 
 async function unpublish(gameId: string): Promise<ManagedGame> {
   await sleep(300);
-  const g = need(gameId);
-  if (g.publishing.status !== "published") throw new GmApiError("This game is not published.");
-  gmStore.updateGame(gameId, (x) =>
-    touch({ ...x, publishing: { ...x.publishing, status: "unpublished", publishedVersion: null, maintenance: false } }, [event("unpublished", x.publishing.publishedVersion ?? "")]),
-  );
-  return need(gameId);
+  const updated = commitUnpublish(gameId);
+  cancelConflictingSchedules(gameId, "unpublish", "Game was manually unpublished before the scheduled time.");
+  return updated;
+}
+
+function executeScheduledPublish(gameId: string, scheduleId: string): ManagedGame {
+  return commitPublish(gameId, scheduleId);
+}
+
+function executeScheduledUnpublish(gameId: string, scheduleId: string): ManagedGame {
+  return commitUnpublish(gameId, scheduleId);
 }
 
 async function saveAsDraft(gameId: string): Promise<ManagedGame> {
@@ -297,13 +446,27 @@ async function saveAsDraft(gameId: string): Promise<ManagedGame> {
       wasPublished ? [event("unpublished", g.publishing.publishedVersion ?? "", "Moved back to draft")] : [],
     ),
   );
+  cancelConflictingSchedules(gameId, "unpublish", "Game was manually moved back to draft.");
   return need(gameId);
 }
 
 async function setMaintenance(gameId: string, on: boolean, message = ""): Promise<ManagedGame> {
   await sleep(250);
-  need(gameId);
+  const g = need(gameId);
   gmStore.updateGame(gameId, (x) => touch({ ...x, publishing: { ...x.publishing, maintenance: on, maintenanceMessage: on ? message.trim() : "" } }));
+  activityStore.log({
+    title: `Maintenance mode ${on ? "enabled" : "disabled"} for ${g.name}`,
+    description: on
+      ? `Enabled maintenance mode on ${g.name}${message.trim() ? `: "${message.trim()}"` : "."}`
+      : `Disabled maintenance mode on ${g.name}; players can launch the game again.`,
+    category: "game_management",
+    actionType: "system",
+    actor: "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "completed",
+  });
   return need(gameId);
 }
 
@@ -321,7 +484,7 @@ export interface ConfigurationInput extends GameConfiguration {
 
 async function updateConfiguration(gameId: string, input: ConfigurationInput): Promise<ManagedGame> {
   await sleep(350);
-  need(gameId);
+  const g = need(gameId);
   if (!isSemver(input.minClientVersion)) throw new GmApiError("Minimum client version must look like 1.0.0.");
   if (!Number.isFinite(input.displayOrder) || input.displayOrder < 1) throw new GmApiError("Display order must be 1 or higher.");
   gmStore.updateGame(gameId, (x) =>
@@ -334,6 +497,17 @@ async function updateConfiguration(gameId: string, input: ConfigurationInput): P
       publishing: { ...x.publishing, maintenance: input.maintenance, maintenanceMessage: input.maintenance ? input.maintenanceMessage.trim() : "" },
     }),
   );
+  activityStore.log({
+    title: `Game configuration changed for ${g.name}`,
+    description: `Updated visibility (${input.visibility}), enabled (${input.enabled ? "yes" : "no"}), featured (${input.featured ? "yes" : "no"}), and display order (#${Math.round(input.displayOrder)}).`,
+    category: "game_management",
+    actionType: "updated",
+    actor: "Super Admin",
+    actorRole: "Super Admin",
+    entityName: g.name,
+    entityId: g.id,
+    status: "completed",
+  });
   return need(gameId);
 }
 
@@ -352,6 +526,8 @@ export const gameManagementApi = {
   uninstall,
   publish,
   unpublish,
+  executeScheduledPublish,
+  executeScheduledUnpublish,
   saveAsDraft,
   setMaintenance,
   updateConfiguration,

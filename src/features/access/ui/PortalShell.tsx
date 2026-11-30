@@ -13,6 +13,8 @@ import { svDiag } from "@/lib/diag"; // [sv-diag]
 import { cn, formatPoints } from "@/lib/utils";
 import { useAccess } from "../AccessProvider";
 import { ROLE_HOME, ROLE_LABEL, type Role } from "../types";
+import { NotificationBell } from "@/features/notifications/ui/NotificationBell";
+import { processDueSchedules } from "@/features/scheduled-publishing/schedulerEngine";
 
 export interface PortalNavChildItem {
   href: string;
@@ -143,6 +145,30 @@ export function PortalShell({ cfg, children }: { cfg: PortalConfig; children: Re
 
   useEffect(() => setDrawer(false), [pathname]);
 
+  // Process due game publishing schedules when Super Admin initializes, regains focus/visibility, or periodically while active.
+  useEffect(() => {
+    if (!ready || !current || current.role !== "super_admin" || cfg.role !== "super_admin") return;
+
+    processDueSchedules();
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") processDueSchedules();
+    };
+    const onFocus = () => processDueSchedules();
+
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", onFocus);
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") processDueSchedules();
+    }, 15_000);
+
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", onFocus);
+      window.clearInterval(intervalId);
+    };
+  }, [ready, current, cfg.role]);
+
   // [sv-diag] which branch the guard takes: still checking, redirecting, or rendering the page
   const diagDecision = !ready ? "checking:not-ready" : !current ? "redirect:no-session" : current.role !== cfg.role ? "redirect:wrong-role" : "render";
   useEffect(() => {
@@ -205,6 +231,7 @@ export function PortalShell({ cfg, children }: { cfg: PortalConfig; children: Re
                   <span className="hidden font-medium sm:inline">available</span>
                 </span>
               )}
+              {current.role === "super_admin" && <NotificationBell />}
               <Menu
                 label="Account menu"
                 triggerClassName="flex items-center gap-2 rounded-lg py-1 pl-1 pr-2 hover:bg-slate-50"

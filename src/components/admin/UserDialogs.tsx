@@ -6,6 +6,7 @@ import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { useDemoData } from "@/data/provider";
 import type { Membership, UserRecord } from "@/data/types";
+import { activityStore } from "@/features/activity-timeline/activityStore";
 import { formatPoints } from "@/lib/utils";
 
 const MEMBERSHIPS: Membership[] = ["Guest", "Bronze", "Silver", "Gold", "Platinum"];
@@ -34,6 +35,17 @@ export function UserEditModal({ user, onClose }: { user: UserRecord | null; onCl
     setErrors(err);
     if (Object.keys(err).length) return;
     updateUser(user.id, { ...form, name: form.name.trim() });
+    activityStore.log({
+      title: `User profile updated: ${form.name.trim()}`,
+      description: `Updated profile details and membership tier (${form.membership}) for ${user.id} (@${form.username}).`,
+      category: "user_management",
+      actionType: "updated",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: form.name.trim(),
+      entityId: user.id,
+      status: user.status,
+    });
     toast(`Saved changes to ${form.name.trim()}.`);
     onClose();
   };
@@ -88,6 +100,18 @@ export function AdjustPointsModal({ user, open, onClose }: { user: UserRecord; o
     if (mode === "debit" && n > user.balance) return setError(`Can’t debit more than the current balance (${formatPoints(user.balance)}).`);
     if (reason.trim().length < 3) return setError("Add a short reason for the audit trail.");
     adjustPoints(user.id, mode === "credit" ? n : -n, reason.trim());
+    activityStore.log({
+      title: `Points ${mode === "credit" ? "credited to" : "debited from"} ${user.name}`,
+      description: `${mode === "credit" ? "Credited" : "Debited"} ${formatPoints(n)} virtual points for ${user.id} (@${user.username}) — Reason: ${reason.trim()}.`,
+      category: "coin_transactions",
+      actionType: "transaction",
+      actor: "Super Admin",
+      actorRole: "Super Admin",
+      entityName: user.name,
+      entityId: user.id,
+      status: "completed",
+      metadata: { mode, amount: n },
+    });
     toast(`${mode === "credit" ? "Credited" : "Debited"} ${formatPoints(n)} points ${mode === "credit" ? "to" : "from"} ${user.name}.`);
     onClose();
   };

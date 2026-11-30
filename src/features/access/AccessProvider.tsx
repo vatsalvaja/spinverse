@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { activityStore } from "@/features/activity-timeline/activityStore";
 import { svDiag } from "@/lib/diag"; // [sv-diag]
 import { seedData } from "./seed";
 import { DATA_KEY, loadAccessData, saveAccessData } from "./storage";
@@ -190,8 +191,9 @@ export function AccessProvider({ children }: { children: ReactNode }) {
 
   /* ---------- Super admin ---------- */
 
-  const allocateToMaster: AccessValue["allocateToMaster"] = useCallback((masterId, amount, note = "") =>
-    act("super_admin", (d, me) => {
+  const allocateToMaster: AccessValue["allocateToMaster"] = useCallback((masterId, amount, note = "") => {
+    let logged: { masterName: string; masterUsername: string; masterId: string; txId: string; actorName: string } | null = null;
+    const res = act("super_admin", (d, me) => {
       const bad = validateAmount(amount);
       if (bad) return fail(bad);
       const master = d.accounts.find((a) => a.id === masterId && a.role === "master");
@@ -202,35 +204,128 @@ export function AccessProvider({ children }: { children: ReactNode }) {
         id: nextTxId(d.txs), kind: "master_allocation", fromId: me.id, fromName: me.name, toId: master.id, toName: master.name,
         amount, fromBalanceAfter: null, toBalanceAfter: balance, masterId: master.id, note: note.trim(), timestamp: new Date().toISOString(),
       };
+      logged = { masterName: master.name, masterUsername: master.username, masterId: master.id, txId: tx.id, actorName: me.name };
       return { next: { ...patchAccount(d, master.id, { balance }), txs: [...d.txs, tx] } };
-    }), [act]);
+    });
+    if (res.ok && logged) {
+      const info = logged as { masterName: string; masterUsername: string; masterId: string; txId: string; actorName: string };
+      activityStore.log({
+        title: `Coins allocated to Master ${info.masterName}`,
+        description: `Issued ${amount.toLocaleString("en-US")} virtual coins to Master ${info.masterId} (@${info.masterUsername})${note.trim() ? ` — Note: ${note.trim()}` : ""}.`,
+        category: "coin_transactions",
+        actionType: "transaction",
+        actor: info.actorName,
+        actorRole: "Super Admin",
+        entityName: info.masterName,
+        entityId: info.txId,
+        status: "completed",
+        metadata: { amount, masterId: info.masterId, transferType: "master_allocation" },
+      });
+    }
+    return res;
+  }, [act]);
 
-  const createMaster: AccessValue["createMaster"] = useCallback((input) =>
-    act("super_admin", (d) => {
+  const createMaster: AccessValue["createMaster"] = useCallback((input) => {
+    let created: { id: string; name: string; username: string; actorName: string } | null = null;
+    const res = act("super_admin", (d, me) => {
       const bad = validateIdentity(d, input);
       if (bad) return fail(bad);
       const n = d.accounts.filter((a) => a.role === "master").length + 1;
       const account: Account = { id: `M-${String(n).padStart(3, "0")}`, role: "master", ...tidyFull(input), status: "active", parentId: null, balance: 0, createdAt: new Date().toISOString() };
       if (d.accounts.some((a) => a.id === account.id)) account.id = `M-${Date.now()}`;
+      created = { id: account.id, name: account.name, username: account.username, actorName: me.name };
       return { next: { ...d, accounts: [...d.accounts, account] } };
-    }), [act]);
+    });
+    if (res.ok && created) {
+      const info = created as { id: string; name: string; username: string; actorName: string };
+      activityStore.log({
+        title: `New Master created: ${info.name}`,
+        description: `Created Master account ${info.id} (@${info.username}) with active access.`,
+        category: "master_management",
+        actionType: "created",
+        actor: info.actorName,
+        actorRole: "Super Admin",
+        entityName: info.name,
+        entityId: info.id,
+        status: "active",
+      });
+    }
+    return res;
+  }, [act]);
 
-  const updateMaster: AccessValue["updateMaster"] = useCallback((id, patch) =>
-    act("super_admin", (d) => {
-      if (!d.accounts.some((a) => a.id === id && a.role === "master")) return fail("Master not found.");
+  const updateMaster: AccessValue["updateMaster"] = useCallback((id, patch) => {
+    let updated: { id: string; name: string; username: string; actorName: string } | null = null;
+    const res = act("super_admin", (d, me) => {
+      const existing = d.accounts.find((a) => a.id === id && a.role === "master");
+      if (!existing) return fail("Master not found.");
       const bad = validateIdentity(d, patch, id);
       if (bad) return fail(bad);
-      return { next: patchAccount(d, id, tidy(patch)) };
-    }), [act]);
+      const tidied = tidy(patch);
+      updated = { id, name: tidied.name ?? existing.name, username: tidied.username ?? existing.username, actorName: me.name };
+      return { next: patchAccount(d, id, tidied) };
+    });
+    if (res.ok && updated) {
+      const info = updated as { id: string; name: string; username: string; actorName: string };
+      activityStore.log({
+        title: `Master details updated: ${info.name}`,
+        description: `Updated profile details for Master account ${info.id} (@${info.username}).`,
+        category: "master_management",
+        actionType: "updated",
+        actor: info.actorName,
+        actorRole: "Super Admin",
+        entityName: info.name,
+        entityId: info.id,
+      });
+    }
+    return res;
+  }, [act]);
 
-  const setMasterStatus: AccessValue["setMasterStatus"] = useCallback((id, status) =>
-    act("super_admin", (d) => {
-      if (!d.accounts.some((a) => a.id === id && a.role === "master")) return fail("Master not found.");
+  const setMasterStatus: AccessValue["setMasterStatus"] = useCallback((id, status) => {
+    let toggled: { id: string; name: string; username: string; actorName: string } | null = null;
+    const res = act("super_admin", (d, me) => {
+      const existing = d.accounts.find((a) => a.id === id && a.role === "master");
+      if (!existing) return fail("Master not found.");
+      toggled = { id, name: existing.name, username: existing.username, actorName: me.name };
       return { next: patchAccount(d, id, { status }) };
-    }), [act]);
+    });
+    if (res.ok && toggled) {
+      const info = toggled as { id: string; name: string; username: string; actorName: string };
+      activityStore.log({
+        title: `Master ${status === "active" ? "activated" : "deactivated"}: ${info.name}`,
+        description: `Changed Master ${info.id} (@${info.username}) status to ${status}.`,
+        category: "master_management",
+        actionType: status === "active" ? "activated" : "deactivated",
+        actor: info.actorName,
+        actorRole: "Super Admin",
+        entityName: info.name,
+        entityId: info.id,
+        status,
+      });
+    }
+    return res;
+  }, [act]);
 
-  const resetDemo: AccessValue["resetDemo"] = useCallback(() =>
-    act("super_admin", () => ({ next: seedData() })), [act]);
+  const resetDemo: AccessValue["resetDemo"] = useCallback(() => {
+    let actorName = "Super Admin";
+    const res = act("super_admin", (_d, me) => {
+      actorName = me.name;
+      return { next: seedData() };
+    });
+    if (res.ok) {
+      activityStore.log({
+        title: "Demo hierarchy data reset",
+        description: "Restored seeded Super Admin, Master, and Client accounts and cleared local coin transactions.",
+        category: "platform_settings",
+        actionType: "system",
+        actor: actorName,
+        actorRole: "Super Admin",
+        entityName: "Access Demo Store",
+        entityId: "SA-RESET",
+        status: "completed",
+      });
+    }
+    return res;
+  }, [act]);
 
   /* ---------- Master (always scoped to the signed-in master's own clients) ---------- */
 
