@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import { svDiag } from "@/lib/diag"; // [sv-diag]
 import { Activity, Coins, Gamepad2, HandCoins, Plus, UserCheck, UsersRound, Wallet } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { AButton, ALinkButton, Badge, Card, CardHeader, EmptyState, PageHeader, StatCard } from "@/components/admin/ui";
+import { AButton, ALinkButton, Badge, Card, CardHeader, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { useAccess } from "@/features/access/AccessProvider";
 import { clientsOf, masterStats, txsOfMaster } from "@/features/access/selectors";
 import type { Account } from "@/features/access/types";
@@ -17,6 +17,7 @@ import { buildClientActivityFeed, buildSampleClientGameActivity, useMasterProfil
 export default function MasterDashboard() {
   const { data, current } = useAccess();
   const [target, setTarget] = useState<Account | null>(null);
+  const [balanceView, setBalanceView] = useState<ListingViewMode>("table");
 
   const me = current?.role === "master" ? current : null;
   const profile = useMasterProfile(me);
@@ -63,30 +64,87 @@ export default function MasterDashboard() {
           <CardHeader
             title="Client-wise coin balance overview"
             description="What each of your clients holds right now."
-            action={<ALinkButton href="/master/clients" size="sm">All clients</ALinkButton>}
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <ViewModeToggle mode={balanceView} onChange={setBalanceView} />
+                <ALinkButton href="/master/clients" size="sm">All clients</ALinkButton>
+              </div>
+            }
           />
           {clients.length === 0 ? (
             <EmptyState title="No clients yet" body="Create your first client, then allocate coins to them." action={<ALinkButton href="/master/clients" variant="primary">Create a client</ALinkButton>} />
           ) : (
-            <ul className="divide-y divide-slate-100">
-              {clients.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
-                  <Avatar name={c.name} tone="light" size={34} />
-                  <div className="min-w-[140px] flex-1">
-                    <Link href={`/master/clients/${c.id}`} className="text-sm font-medium text-slate-900 hover:text-gold-700">{c.name}</Link>
-                    <p className="ad-mono text-[11px] text-slate-400">@{c.username} · {c.id}</p>
-                  </div>
-                  <StatusPill status={c.status} />
-                  <div className="hidden w-36 sm:block">
-                    <div className="h-2 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-sky-600" style={{ width: `${(c.balance / max) * 100}%` }} />
-                    </div>
-                  </div>
-                  <span className="w-24 text-right text-sm font-semibold tabular-nums text-slate-900">{coins(c.balance)}</span>
-                  <AButton size="sm" variant="gold" onClick={() => setTarget(c)} disabled={c.status !== "active" || me.balance <= 0}>Allocate</AButton>
-                </li>
-              ))}
-            </ul>
+            <ResponsiveDataView
+              mode={balanceView}
+              table={
+                <table className="w-full min-w-[600px] text-sm">
+                  <thead className="border-b border-slate-100 bg-slate-50/70">
+                    <tr>
+                      <Th>Client</Th>
+                      <Th>Status</Th>
+                      <Th>Share</Th>
+                      <Th align="right">Coin balance</Th>
+                      <Th align="right">Action</Th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {clients.map((c) => (
+                      <tr key={c.id} className="hover:bg-slate-50/60">
+                        <td className="px-4 py-3">
+                          <Link href={`/master/clients/${c.id}`} className="flex items-center gap-3">
+                            <Avatar name={c.name} tone="light" size={32} />
+                            <span>
+                              <b className="block font-medium text-slate-900 hover:text-gold-700">{c.name}</b>
+                              <span className="ad-mono text-[11px] text-slate-400">@{c.username} · {c.id}</span>
+                            </span>
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3"><StatusPill status={c.status} /></td>
+                        <td className="px-4 py-3">
+                          <div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100">
+                            <div className="h-full rounded-full bg-sky-600" style={{ width: `${(c.balance / max) * 100}%` }} />
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{coins(c.balance)}</td>
+                        <td className="px-4 py-3 text-right">
+                          <AButton size="sm" variant="gold" onClick={() => setTarget(c)} disabled={c.status !== "active" || me.balance <= 0}>Allocate</AButton>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              }
+              cards={
+                <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
+                  {clients.map((c) => (
+                    <ListingCard key={c.id}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <Link href={`/master/clients/${c.id}`} className="flex min-w-0 items-center gap-3">
+                          <Avatar name={c.name} tone="light" size={34} />
+                          <div className="min-w-0">
+                            <b className="block truncate text-sm font-semibold text-slate-900 hover:text-gold-700">{c.name}</b>
+                            <span className="ad-mono block truncate text-[11px] text-slate-400">@{c.username} · {c.id}</span>
+                          </div>
+                        </Link>
+                        <StatusPill status={c.status} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-xs">
+                          <span className="text-slate-500">Coin balance</span>
+                          <span className="text-sm font-semibold tabular-nums text-slate-900">{coins(c.balance)}</span>
+                        </div>
+                        <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+                          <div className="h-full rounded-full bg-sky-600" style={{ width: `${(c.balance / max) * 100}%` }} />
+                        </div>
+                      </div>
+                      <div className="flex justify-end border-t border-slate-100 pt-2.5">
+                        <AButton size="sm" variant="gold" onClick={() => setTarget(c)} disabled={c.status !== "active" || me.balance <= 0}>Allocate coins</AButton>
+                      </div>
+                    </ListingCard>
+                  ))}
+                </div>
+              }
+            />
           )}
         </Card>
 

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowLeft, Coins, Gamepad2, Pencil, Power, Wallet } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
-import { AButton, Badge, Card, CardHeader, EmptyState, PageHeader, StatCard, Th } from "@/components/admin/ui";
+import { AButton, Badge, Card, CardHeader, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { ConfirmModal } from "@/components/admin/UserDialogs";
 import { useToast } from "@/components/ui/toast";
 import { useAccess } from "@/features/access/AccessProvider";
@@ -20,6 +20,7 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
   const [allocate, setAllocate] = useState(false);
   const [edit, setEdit] = useState(false);
   const [confirmStatus, setConfirmStatus] = useState(false);
+  const [gamesView, setGamesView] = useState<ListingViewMode>("table");
 
   const client = byId(data, params.id);
   const me = current?.role === "master" ? current : null;
@@ -95,33 +96,67 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
         <CardHeader
           title="Client game activity (sample data)"
           description={`Sample gameplay sessions for ${client.name} · ${formatPoints(totalWagered)} wagered · ${formatPoints(totalWon)} won`}
-          action={<Badge tone="slate">Demo sample</Badge>}
+          action={
+            <div className="flex flex-wrap items-center gap-2">
+              <ViewModeToggle mode={gamesView} onChange={setGamesView} />
+              <Badge tone="slate">Demo sample</Badge>
+            </div>
+          }
         />
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/70">
-              <tr>
-                <Th>Session</Th><Th>Game</Th><Th>Category</Th><Th align="right">Spins</Th><Th align="right">Wagered</Th><Th align="right">Won</Th><Th align="right">Net</Th><Th>Played at</Th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {gameSessions.map((g) => (
-                <tr key={g.id} className="hover:bg-slate-50/60">
-                  <td className="ad-mono px-4 py-3 text-xs text-slate-600">{g.id}</td>
-                  <td className="px-4 py-3 font-medium text-slate-900">{g.gameName}</td>
-                  <td className="px-4 py-3 text-slate-600">{g.category}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-slate-700">{g.spins}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatPoints(g.wagered)}</td>
-                  <td className="px-4 py-3 text-right tabular-nums text-emerald-700">{formatPoints(g.won)}</td>
-                  <td className={`px-4 py-3 text-right font-semibold tabular-nums ${g.net >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
-                    {g.net >= 0 ? `+${formatPoints(g.net)}` : `−${formatPoints(Math.abs(g.net))}`}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(g.playedAt)}</td>
+        <ResponsiveDataView
+          mode={gamesView}
+          table={
+            <table className="w-full min-w-[780px] text-sm">
+              <thead className="border-b border-slate-100 bg-slate-50/70">
+                <tr>
+                  <Th>Session</Th><Th>Game</Th><Th>Category</Th><Th align="right">Spins</Th><Th align="right">Wagered</Th><Th align="right">Won</Th><Th align="right">Net</Th><Th>Played at</Th>
                 </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {gameSessions.map((g) => (
+                  <tr key={g.id} className="hover:bg-slate-50/60">
+                    <td className="ad-mono px-4 py-3 text-xs text-slate-600">{g.id}</td>
+                    <td className="px-4 py-3 font-medium text-slate-900">{g.gameName}</td>
+                    <td className="px-4 py-3 text-slate-600">{g.category}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">{g.spins}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatPoints(g.wagered)}</td>
+                    <td className="px-4 py-3 text-right tabular-nums text-emerald-700">{formatPoints(g.won)}</td>
+                    <td className={`px-4 py-3 text-right font-semibold tabular-nums ${g.net >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                      {g.net >= 0 ? `+${formatPoints(g.net)}` : `−${formatPoints(Math.abs(g.net))}`}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(g.playedAt)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          }
+          cards={
+            <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+              {gameSessions.map((g) => (
+                <ListingCard key={g.id}>
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-slate-900">{g.gameName}</p>
+                      <span className="ad-mono block text-[11px] text-slate-400">{g.id}</span>
+                    </div>
+                    <Badge tone="slate">{g.category}</Badge>
+                  </div>
+                  <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                    <ListingField label="Spins"><span className="tabular-nums">{g.spins}</span></ListingField>
+                    <ListingField label="Wagered"><span className="tabular-nums">{formatPoints(g.wagered)}</span></ListingField>
+                    <ListingField label="Won"><span className="tabular-nums text-emerald-700">{formatPoints(g.won)}</span></ListingField>
+                    <ListingField label="Net">
+                      <span className={`font-semibold tabular-nums ${g.net >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+                        {g.net >= 0 ? `+${formatPoints(g.net)}` : `−${formatPoints(Math.abs(g.net))}`}
+                      </span>
+                    </ListingField>
+                    <ListingField label="Played at" className="col-span-2"><span className="text-slate-600">{formatDateTime(g.playedAt)}</span></ListingField>
+                  </dl>
+                </ListingCard>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          }
+        />
       </Card>
 
       <div>

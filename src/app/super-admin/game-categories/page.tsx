@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FolderKanban, Pencil, Plus, Power, PowerOff, RefreshCw } from "lucide-react";
-import { AButton, AInput, ASelect, Badge, Card, EmptyState, PageHeader, SearchInput, StatCard, Th } from "@/components/admin/ui";
+import { AButton, AInput, ASelect, Badge, Card, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, SearchInput, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { BackendModeBanner } from "@/components/admin/views/BackendModeBanner";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
@@ -31,6 +31,7 @@ export default function SuperAdminGameCategoriesPage() {
   const [editing, setEditing] = useState<BackendGameCategory | null>(null);
   const [form, setForm] = useState({ name: "", slug: "", description: "", sortOrder: "0" });
   const [saving, setSaving] = useState(false);
+  const [view, setView] = useState<ListingViewMode>("table");
 
   const load = useCallback(async () => {
     const hasBackend = isBackendConfigured();
@@ -155,7 +156,7 @@ export default function SuperAdminGameCategoriesPage() {
       </div>
 
       <Card>
-        <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+        <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_180px_auto] lg:items-end">
           <div className="flex flex-col gap-1 text-xs font-medium text-slate-500">
             <span>Search</span>
             <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by category name or slug" aria-label="Search categories" />
@@ -165,53 +166,101 @@ export default function SuperAdminGameCategoriesPage() {
             <option value="true">Active</option>
             <option value="false">Inactive</option>
           </ASelect>
+          <ViewModeToggle mode={view} onChange={setView} />
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[780px] text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/70">
-              <tr>
-                <Th>Category</Th>
-                <Th>Slug</Th>
-                <Th>Description</Th>
-                <Th align="right">Order</Th>
-                <Th>Status</Th>
-                <Th>{connected ? "Updated" : "Games (mock)"}</Th>
-                {connected && <Th align="right">Actions</Th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {connected
-                ? items.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-600">{c.slug}</td>
-                      <td className="max-w-[260px] truncate px-4 py-3 text-slate-500">{c.description || "—"}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{c.sortOrder}</td>
-                      <td className="px-4 py-3"><Badge tone={c.isActive ? "green" : "slate"} dot>{c.isActive ? "Active" : "Inactive"}</Badge></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(c.updatedAt)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex justify-end gap-1.5">
-                          <AButton size="sm" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`}><Pencil className="h-3.5 w-3.5" /></AButton>
+        {!rows.length ? (
+          <EmptyState title="No categories found" body={loading ? "Loading categories from backend…" : "Adjust your search or create a category."} />
+        ) : (
+          <ResponsiveDataView
+            mode={view}
+            table={
+              <table className="w-full min-w-[780px] text-sm">
+                <thead className="border-b border-slate-100 bg-slate-50/70">
+                  <tr>
+                    <Th>Category</Th>
+                    <Th>Slug</Th>
+                    <Th>Description</Th>
+                    <Th align="right">Order</Th>
+                    <Th>Status</Th>
+                    <Th>{connected ? "Updated" : "Games (mock)"}</Th>
+                    {connected && <Th align="right">Actions</Th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {connected
+                    ? items.map((c) => (
+                        <tr key={c.id} className="hover:bg-slate-50/60">
+                          <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-600">{c.slug}</td>
+                          <td className="max-w-[260px] truncate px-4 py-3 text-slate-500">{c.description || "—"}</td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-700">{c.sortOrder}</td>
+                          <td className="px-4 py-3"><Badge tone={c.isActive ? "green" : "slate"} dot>{c.isActive ? "Active" : "Inactive"}</Badge></td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(c.updatedAt)}</td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex justify-end gap-1.5">
+                              <AButton size="sm" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`}><Pencil className="h-3.5 w-3.5" /></AButton>
+                              <AButton size="sm" onClick={() => void toggleStatus(c)}>{c.isActive ? "Deactivate" : "Activate"}</AButton>
+                            </div>
+                          </td>
+                        </tr>
+                      ))
+                    : demoRows.map((c) => (
+                        <tr key={c.id} className="hover:bg-slate-50/60">
+                          <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-600">{c.slug}</td>
+                          <td className="max-w-[260px] truncate px-4 py-3 text-slate-500">{c.description}</td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-700">{c.sortOrder}</td>
+                          <td className="px-4 py-3"><Badge tone="green" dot>Active (static)</Badge></td>
+                          <td className="px-4 py-3 tabular-nums text-slate-700">{c.gameCount}</td>
+                        </tr>
+                      ))}
+                </tbody>
+              </table>
+            }
+            cards={
+              <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                {connected
+                  ? items.map((c) => (
+                      <ListingCard key={c.id}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{c.name}</p>
+                            <span className="ad-mono block truncate text-xs text-slate-500">{c.slug}</span>
+                          </div>
+                          <Badge tone={c.isActive ? "green" : "slate"} dot>{c.isActive ? "Active" : "Inactive"}</Badge>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Sort order"><span className="tabular-nums">{c.sortOrder}</span></ListingField>
+                          <ListingField label="Updated"><span className="text-slate-600">{formatDateTime(c.updatedAt)}</span></ListingField>
+                          <ListingField label="Description" className="col-span-2"><span className="text-slate-600">{c.description || "—"}</span></ListingField>
+                        </dl>
+                        <div className="flex flex-wrap justify-end gap-1.5 border-t border-slate-100 pt-3">
+                          <AButton size="sm" onClick={() => openEdit(c)} aria-label={`Edit ${c.name}`}><Pencil className="h-3.5 w-3.5" /> Edit</AButton>
                           <AButton size="sm" onClick={() => void toggleStatus(c)}>{c.isActive ? "Deactivate" : "Activate"}</AButton>
                         </div>
-                      </td>
-                    </tr>
-                  ))
-                : demoRows.map((c) => (
-                    <tr key={c.id} className="hover:bg-slate-50/60">
-                      <td className="px-4 py-3 font-medium text-slate-900">{c.name}</td>
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-600">{c.slug}</td>
-                      <td className="max-w-[260px] truncate px-4 py-3 text-slate-500">{c.description}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{c.sortOrder}</td>
-                      <td className="px-4 py-3"><Badge tone="green" dot>Active (static)</Badge></td>
-                      <td className="px-4 py-3 tabular-nums text-slate-700">{c.gameCount}</td>
-                    </tr>
-                  ))}
-            </tbody>
-          </table>
-          {!rows.length && <EmptyState title="No categories found" body={loading ? "Loading categories from backend…" : "Adjust your search or create a category."} />}
-        </div>
+                      </ListingCard>
+                    ))
+                  : demoRows.map((c) => (
+                      <ListingCard key={c.id}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{c.name}</p>
+                            <span className="ad-mono block truncate text-xs text-slate-500">{c.slug}</span>
+                          </div>
+                          <Badge tone="green" dot>Active (static)</Badge>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Sort order"><span className="tabular-nums">{c.sortOrder}</span></ListingField>
+                          <ListingField label="Games (mock)"><span className="tabular-nums">{c.gameCount}</span></ListingField>
+                          <ListingField label="Description" className="col-span-2"><span className="text-slate-600">{c.description}</span></ListingField>
+                        </dl>
+                      </ListingCard>
+                    ))}
+              </div>
+            }
+          />
+        )}
       </Card>
 
       <Modal

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertCircle, ArrowRight, Coins, HandCoins, Send, Wallet } from "lucide-react";
-import { AButton, AInput, ASelect, Card, CardHeader, EmptyState, PageHeader, StatCard, Th } from "@/components/admin/ui";
+import { AButton, AInput, ASelect, Card, CardHeader, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { useToast } from "@/components/ui/toast";
 import { useAccess } from "@/features/access/AccessProvider";
 import { clientsOf, masterStats, txsOfMaster } from "@/features/access/selectors";
@@ -31,6 +31,7 @@ export default function MasterCoinManagementPage() {
   const [note, setNote] = useState("");
   const [error, setError] = useState("");
   const [filterClientId, setFilterClientId] = useState("all");
+  const [view, setView] = useState<ListingViewMode>("table");
 
   if (!me || !stats) return null;
 
@@ -187,55 +188,95 @@ export default function MasterCoinManagementPage() {
             title="Allocation history"
             description="Every client allocation and coin return under your Master account."
             action={
-              <ASelect label="" aria-label="Filter by client" value={filterClientId} onChange={(e) => setFilterClientId(e.target.value)} className="w-48">
-                <option value="all">All clients</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </ASelect>
+              <div className="flex flex-wrap items-center gap-2">
+                <ASelect label="" aria-label="Filter by client" value={filterClientId} onChange={(e) => setFilterClientId(e.target.value)} className="w-44">
+                  <option value="all">All clients</option>
+                  {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </ASelect>
+                <ViewModeToggle mode={view} onChange={setView} />
+              </div>
             }
           />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[740px] text-sm">
-              <thead className="border-b border-slate-100 bg-slate-50/70">
-                <tr>
-                  <Th>Transaction ID</Th>
-                  <Th>Type</Th>
-                  <Th>Client</Th>
-                  <Th align="right">Amount</Th>
-                  <Th align="right">Your balance after</Th>
-                  <Th>Allocation date</Th>
-                  <Th>Note</Th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {filteredHistory.map((t) => {
-                  const isOut = t.kind === "client_allocation";
-                  const clientName = isOut ? t.toName : t.fromName;
-                  const clientId = isOut ? t.toId : t.fromId;
-                  const masterAfter = isOut ? t.fromBalanceAfter : t.toBalanceAfter;
-                  return (
-                    <tr key={t.id} className="hover:bg-slate-50/60">
-                      <td className="ad-mono px-4 py-3 text-[13px] text-slate-800">{t.id}</td>
-                      <td className="px-4 py-3"><KindBadge kind={t.kind} /></td>
-                      <td className="px-4 py-3">
-                        <Link href={`/master/clients/${clientId}`} className="inline-flex items-center gap-1 font-medium text-slate-900 hover:text-gold-700">
-                          {clientName} <ArrowRight className="h-3 w-3 text-slate-400" />
-                        </Link>
-                      </td>
-                      <td className={`px-4 py-3 text-right font-semibold tabular-nums ${isOut ? "text-rose-700" : "text-emerald-700"}`}>
-                        {isOut ? "−" : "+"}{coins(t.amount)}
-                      </td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-600">{masterAfter === null ? "—" : coins(masterAfter)}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(t.timestamp)}</td>
-                      <td className="max-w-[180px] truncate px-4 py-3 text-slate-500" title={t.note}>{t.note || "—"}</td>
+          {!filteredHistory.length ? (
+            <EmptyState title="No allocation history yet" body="Allocations you make to clients will appear here with date, amount and updated balances." />
+          ) : (
+            <ResponsiveDataView
+              mode={view}
+              table={
+                <table className="w-full min-w-[740px] text-sm">
+                  <thead className="border-b border-slate-100 bg-slate-50/70">
+                    <tr>
+                      <Th>Transaction ID</Th>
+                      <Th>Type</Th>
+                      <Th>Client</Th>
+                      <Th align="right">Amount</Th>
+                      <Th align="right">Your balance after</Th>
+                      <Th>Allocation date</Th>
+                      <Th>Note</Th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            {!filteredHistory.length && (
-              <EmptyState title="No allocation history yet" body="Allocations you make to clients will appear here with date, amount and updated balances." />
-            )}
-          </div>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredHistory.map((t) => {
+                      const isOut = t.kind === "client_allocation";
+                      const clientName = isOut ? t.toName : t.fromName;
+                      const clientId = isOut ? t.toId : t.fromId;
+                      const masterAfter = isOut ? t.fromBalanceAfter : t.toBalanceAfter;
+                      return (
+                        <tr key={t.id} className="hover:bg-slate-50/60">
+                          <td className="ad-mono px-4 py-3 text-[13px] text-slate-800">{t.id}</td>
+                          <td className="px-4 py-3"><KindBadge kind={t.kind} /></td>
+                          <td className="px-4 py-3">
+                            <Link href={`/master/clients/${clientId}`} className="inline-flex items-center gap-1 font-medium text-slate-900 hover:text-gold-700">
+                              {clientName} <ArrowRight className="h-3 w-3 text-slate-400" />
+                            </Link>
+                          </td>
+                          <td className={`px-4 py-3 text-right font-semibold tabular-nums ${isOut ? "text-rose-700" : "text-emerald-700"}`}>
+                            {isOut ? "−" : "+"}{coins(t.amount)}
+                          </td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-600">{masterAfter === null ? "—" : coins(masterAfter)}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(t.timestamp)}</td>
+                          <td className="max-w-[180px] truncate px-4 py-3 text-slate-500" title={t.note}>{t.note || "—"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              }
+              cards={
+                <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
+                  {filteredHistory.map((t) => {
+                    const isOut = t.kind === "client_allocation";
+                    const clientName = isOut ? t.toName : t.fromName;
+                    const clientId = isOut ? t.toId : t.fromId;
+                    const masterAfter = isOut ? t.fromBalanceAfter : t.toBalanceAfter;
+                    return (
+                      <ListingCard key={t.id}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="ad-mono block truncate text-xs font-semibold text-slate-800">{t.id}</span>
+                            <div className="mt-1"><KindBadge kind={t.kind} /></div>
+                          </div>
+                          <span className={`text-base font-bold tabular-nums ${isOut ? "text-rose-700" : "text-emerald-700"}`}>
+                            {isOut ? "−" : "+"}{coins(t.amount)}
+                          </span>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Client">
+                            <Link href={`/master/clients/${clientId}`} className="inline-flex items-center gap-1 text-slate-900 hover:text-gold-700">
+                              {clientName} <ArrowRight className="h-3 w-3 shrink-0 text-slate-400" />
+                            </Link>
+                          </ListingField>
+                          <ListingField label="Your balance after"><span className="tabular-nums text-slate-700">{masterAfter === null ? "—" : coins(masterAfter)}</span></ListingField>
+                          <ListingField label="Allocation date" className="col-span-2"><span className="text-slate-600">{formatDateTime(t.timestamp)}</span></ListingField>
+                          {t.note && <ListingField label="Note" className="col-span-2"><span className="text-slate-600">{t.note}</span></ListingField>}
+                        </dl>
+                      </ListingCard>
+                    );
+                  })}
+                </div>
+              }
+            />
+          )}
         </Card>
       </div>
     </div>

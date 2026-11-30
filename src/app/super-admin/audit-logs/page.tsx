@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, RefreshCw, ShieldCheck } from "lucide-react";
-import { AButton, AInput, ASelect, Badge, Card, EmptyState, PageHeader, StatCard, Th } from "@/components/admin/ui";
+import { AButton, AInput, ASelect, Badge, Card, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { BackendModeBanner } from "@/components/admin/views/BackendModeBanner";
 import { Modal } from "@/components/ui/modal";
 import { useAccess } from "@/features/access/AccessProvider";
@@ -39,6 +39,7 @@ export default function SuperAdminAuditLogsPage() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [selected, setSelected] = useState<BackendAuditLog | null>(null);
+  const [view, setView] = useState<ListingViewMode>("table");
 
   const load = useCallback(async () => {
     const hasBackend = isBackendConfigured();
@@ -136,62 +137,124 @@ export default function SuperAdminAuditLogsPage() {
           <AInput label="To" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} disabled={!connected} />
         </div>
 
-        <div className="overflow-x-auto">
-          {connected ? (
-            <>
-              <table className="w-full min-w-[980px] text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/70">
-                  <tr><Th>Timestamp</Th><Th>Actor</Th><Th>Action</Th><Th>Resource</Th><Th>Status</Th><Th>IP</Th><Th align="right">Details</Th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {items.map((l) => (
-                    <tr key={l.id} className="hover:bg-slate-50/60">
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(l.createdAt)}</td>
-                      <td className="px-4 py-3"><p className="font-medium text-slate-900">{l.actor.name}</p><p className="text-xs text-slate-400">{l.actor.email}</p></td>
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-800">{l.action}</td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{l.resourceType}{l.resourceId ? ` · ${l.resourceId}` : ""}</td>
-                      <td className="px-4 py-3"><Badge tone={l.success ? "green" : "red"} dot>{l.success ? "Success" : "Failed"}</Badge></td>
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-500">{l.ipAddress ?? "—"}</td>
-                      <td className="px-4 py-3 text-right">
-                        <AButton size="sm" onClick={() => setSelected(l)}><Eye className="h-3.5 w-3.5" /> View</AButton>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!items.length && <EmptyState title="No audit entries found" body={loading ? "Loading audit logs…" : "No entries match your filters."} />}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
-                  <AButton size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</AButton>
-                  <span>Page {page} of {totalPages}</span>
-                  <AButton size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</AButton>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-500">
-                Local demo event preview (package events &amp; coin movements from localStorage). Connect the NestJS backend for immutable PostgreSQL <span className="ad-mono">audit_logs</span>.
-              </div>
-              <table className="w-full min-w-[820px] text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/70">
-                  <tr><Th>Timestamp</Th><Th>Actor</Th><Th>Action</Th><Th>Resource</Th><Th>Summary</Th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {localEvents.map((e) => (
-                    <tr key={e.id} className="hover:bg-slate-50/60">
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(e.at)}</td>
-                      <td className="px-4 py-3 text-slate-800">{e.actor}</td>
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-800">{e.action}</td>
-                      <td className="px-4 py-3 text-xs text-slate-600">{e.resourceType} · {e.resourceId}</td>
-                      <td className="max-w-[260px] truncate px-4 py-3 text-slate-500">{e.note || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
+        <div className="hidden items-center justify-between border-b border-slate-100 px-4 py-2.5 lg:flex">
+          <span className="text-xs font-medium text-slate-500">
+            {connected ? `${items.length} audit entry(ies)` : `${localEvents.length} local demo events`}
+          </span>
+          <ViewModeToggle mode={view} onChange={setView} />
         </div>
+
+        {connected ? (
+          <>
+            {!items.length ? (
+              <EmptyState title="No audit entries found" body={loading ? "Loading audit logs…" : "No entries match your filters."} />
+            ) : (
+              <ResponsiveDataView
+                mode={view}
+                table={
+                  <table className="w-full min-w-[980px] text-sm">
+                    <thead className="border-b border-slate-100 bg-slate-50/70">
+                      <tr><Th>Timestamp</Th><Th>Actor</Th><Th>Action</Th><Th>Resource</Th><Th>Status</Th><Th>IP</Th><Th align="right">Details</Th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {items.map((l) => (
+                        <tr key={l.id} className="hover:bg-slate-50/60">
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(l.createdAt)}</td>
+                          <td className="px-4 py-3"><p className="font-medium text-slate-900">{l.actor.name}</p><p className="text-xs text-slate-400">{l.actor.email}</p></td>
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-800">{l.action}</td>
+                          <td className="px-4 py-3 text-xs text-slate-600">{l.resourceType}{l.resourceId ? ` · ${l.resourceId}` : ""}</td>
+                          <td className="px-4 py-3"><Badge tone={l.success ? "green" : "red"} dot>{l.success ? "Success" : "Failed"}</Badge></td>
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-500">{l.ipAddress ?? "—"}</td>
+                          <td className="px-4 py-3 text-right">
+                            <AButton size="sm" onClick={() => setSelected(l)}><Eye className="h-3.5 w-3.5" /> View</AButton>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                }
+                cards={
+                  <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                    {items.map((l) => (
+                      <ListingCard key={l.id}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="ad-mono block truncate text-xs font-semibold text-slate-900">{l.action}</span>
+                            <p className="mt-0.5 truncate text-xs text-slate-500">{formatDateTime(l.createdAt)}</p>
+                          </div>
+                          <Badge tone={l.success ? "green" : "red"} dot>{l.success ? "Success" : "Failed"}</Badge>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Actor"><span className="block truncate">{l.actor.name}</span><span className="block truncate text-[11px] font-normal text-slate-400">{l.actor.email}</span></ListingField>
+                          <ListingField label="IP"><span className="ad-mono text-xs text-slate-600">{l.ipAddress ?? "—"}</span></ListingField>
+                          <ListingField label="Resource" className="col-span-2"><span className="text-xs text-slate-700">{l.resourceType}{l.resourceId ? ` · ${l.resourceId}` : ""}</span></ListingField>
+                        </dl>
+                        <div className="flex justify-end border-t border-slate-100 pt-3">
+                          <AButton size="sm" onClick={() => setSelected(l)}><Eye className="h-3.5 w-3.5" /> View details</AButton>
+                        </div>
+                      </ListingCard>
+                    ))}
+                  </div>
+                }
+              />
+            )}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+                <AButton size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</AButton>
+                <span>Page {page} of {totalPages}</span>
+                <AButton size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</AButton>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-500">
+              Local demo event preview (package events &amp; coin movements from localStorage). Connect the NestJS backend for immutable PostgreSQL <span className="ad-mono">audit_logs</span>.
+            </div>
+            {!localEvents.length ? (
+              <EmptyState title="No local audit events" body="No local events match the current filter." />
+            ) : (
+              <ResponsiveDataView
+                mode={view}
+                table={
+                  <table className="w-full min-w-[820px] text-sm">
+                    <thead className="border-b border-slate-100 bg-slate-50/70">
+                      <tr><Th>Timestamp</Th><Th>Actor</Th><Th>Action</Th><Th>Resource</Th><Th>Summary</Th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {localEvents.map((e) => (
+                        <tr key={e.id} className="hover:bg-slate-50/60">
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateTime(e.at)}</td>
+                          <td className="px-4 py-3 text-slate-800">{e.actor}</td>
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-800">{e.action}</td>
+                          <td className="px-4 py-3 text-xs text-slate-600">{e.resourceType} · {e.resourceId}</td>
+                          <td className="max-w-[260px] truncate px-4 py-3 text-slate-500">{e.note || "—"}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                }
+                cards={
+                  <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                    {localEvents.map((e) => (
+                      <ListingCard key={e.id}>
+                        <div className="min-w-0">
+                          <span className="ad-mono block truncate text-xs font-semibold text-slate-900">{e.action}</span>
+                          <p className="mt-0.5 text-xs text-slate-500">{formatDateTime(e.at)}</p>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Actor"><span>{e.actor}</span></ListingField>
+                          <ListingField label="Resource"><span className="text-xs">{e.resourceType} · {e.resourceId}</span></ListingField>
+                          {e.note && <ListingField label="Summary" className="col-span-2"><span className="text-slate-600">{e.note}</span></ListingField>}
+                        </dl>
+                      </ListingCard>
+                    ))}
+                  </div>
+                }
+              />
+            )}
+          </>
+        )}
       </Card>
 
       <Modal theme="light" open={!!selected} onClose={() => setSelected(null)} title="Audit Entry Details" description={selected ? `${selected.action} · ${selected.id}` : undefined}>

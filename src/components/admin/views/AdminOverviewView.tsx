@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Activity, Coins, Gamepad2, ReceiptText, UserCheck, UserPlus, Users, UserRound } from "lucide-react";
 import { TxStatusBadge, TxTypeBadge } from "@/components/admin/badges";
 import { GrowthChart, Legend, PointsChart, SERIES } from "@/components/admin/charts";
-import { ALinkButton, Card, CardHeader, PageHeader, StatCard } from "@/components/admin/ui";
+import { ALinkButton, Card, CardHeader, ListingCard, ListingField, PageHeader, ResponsiveDataView, StatCard, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { Avatar } from "@/components/ui/avatar";
 import { activityFeed, pointsActivitySeries, userGrowthSeries } from "@/data/derive";
 import { useDemoData } from "@/data/provider";
@@ -13,6 +13,7 @@ import { NOW, formatCompact, formatDateTime, formatPoints, timeAgo } from "@/lib
 
 export function AdminOverviewView({ basePath = "/super-admin", embedded = false }: { basePath?: string; embedded?: boolean }) {
   const { users, transactions } = useDemoData();
+  const [txView, setTxView] = useState<ListingViewMode>("table");
 
   const m = useMemo(() => {
     const registered = users.filter((u) => u.accountType === "Registered");
@@ -69,25 +70,62 @@ export function AdminOverviewView({ basePath = "/super-admin", embedded = false 
 
       <div className="mt-6 grid gap-6 xl:grid-cols-[1.5fr_1fr]">
         <Card>
-          <CardHeader title="Recent transactions" action={<Link href={`${basePath}/transactions?tab=ledger`} className="text-[13px] font-medium text-gold-700 hover:underline">View all</Link>} />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[620px] text-sm">
-              <thead className="bg-slate-50/70 text-xs text-slate-500">
-                <tr><th className="px-5 py-2.5 text-left font-medium">Transaction</th><th className="px-3 py-2.5 text-left font-medium">User</th><th className="px-3 py-2.5 text-left font-medium">Type</th><th className="px-3 py-2.5 text-right font-medium">Points</th><th className="px-5 py-2.5 text-left font-medium">Status</th></tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
+          <CardHeader
+            title="Recent transactions"
+            action={
+              <div className="flex flex-wrap items-center gap-2">
+                <ViewModeToggle mode={txView} onChange={setTxView} />
+                <Link href={`${basePath}/transactions?tab=ledger`} className="text-[13px] font-medium text-gold-700 hover:underline">View all</Link>
+              </div>
+            }
+          />
+          <ResponsiveDataView
+            mode={txView}
+            table={
+              <table className="w-full min-w-[620px] text-sm">
+                <thead className="bg-slate-50/70 text-xs text-slate-500">
+                  <tr><th className="px-5 py-2.5 text-left font-medium">Transaction</th><th className="px-3 py-2.5 text-left font-medium">User</th><th className="px-3 py-2.5 text-left font-medium">Type</th><th className="px-3 py-2.5 text-right font-medium">Points</th><th className="px-5 py-2.5 text-left font-medium">Status</th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {m.recentTx.map((t) => (
+                    <tr key={t.id} className="hover:bg-slate-50/60">
+                      <td className="px-5 py-3"><span className="ad-mono text-[13px] text-slate-900">{t.id}</span><p className="text-xs text-slate-400">{formatDateTime(t.timestamp)}</p></td>
+                      <td className="px-3 py-3"><Link href={`${basePath}/users/${t.userId}`} className="font-medium text-slate-800 hover:text-gold-700">{t.userName}</Link></td>
+                      <td className="px-3 py-3"><TxTypeBadge type={t.type} /></td>
+                      <td className={`px-3 py-3 text-right font-medium tabular-nums ${t.credit ? "text-emerald-700" : "text-slate-700"}`}>{t.credit ? `+${formatPoints(t.credit)}` : `−${formatPoints(t.debit)}`}</td>
+                      <td className="px-5 py-3"><TxStatusBadge status={t.status} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            }
+            cards={
+              <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
                 {m.recentTx.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50/60">
-                    <td className="px-5 py-3"><span className="ad-mono text-[13px] text-slate-900">{t.id}</span><p className="text-xs text-slate-400">{formatDateTime(t.timestamp)}</p></td>
-                    <td className="px-3 py-3"><Link href={`${basePath}/users/${t.userId}`} className="font-medium text-slate-800 hover:text-gold-700">{t.userName}</Link></td>
-                    <td className="px-3 py-3"><TxTypeBadge type={t.type} /></td>
-                    <td className={`px-3 py-3 text-right font-medium tabular-nums ${t.credit ? "text-emerald-700" : "text-slate-700"}`}>{t.credit ? `+${formatPoints(t.credit)}` : `−${formatPoints(t.debit)}`}</td>
-                    <td className="px-5 py-3"><TxStatusBadge status={t.status} /></td>
-                  </tr>
+                  <ListingCard key={t.id}>
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <span className="ad-mono block truncate text-xs font-semibold text-slate-900">{t.id}</span>
+                        <div className="mt-1 flex flex-wrap gap-1.5">
+                          <TxTypeBadge type={t.type} />
+                          <TxStatusBadge status={t.status} />
+                        </div>
+                      </div>
+                      <span className={`text-sm font-bold tabular-nums ${t.credit ? "text-emerald-700" : "text-slate-700"}`}>
+                        {t.credit ? `+${formatPoints(t.credit)}` : `−${formatPoints(t.debit)}`}
+                      </span>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2.5">
+                      <ListingField label="User">
+                        <Link href={`${basePath}/users/${t.userId}`} className="text-slate-900 hover:text-gold-700">{t.userName}</Link>
+                      </ListingField>
+                      <ListingField label="Date"><span className="text-slate-600">{formatDateTime(t.timestamp)}</span></ListingField>
+                    </dl>
+                  </ListingCard>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            }
+          />
         </Card>
 
         <Card>

@@ -9,7 +9,7 @@ import { formatBytes, formatDay } from "../../lib/format";
 import { compareSemver } from "../../lib/semver";
 import { gameManagementApi } from "../../services/gameManagementApi";
 import type { ManagedGame } from "../../types";
-import { GmBadge, GmButton, GmCard, GmConfirm, GmEmpty, GmMenu, GmPagination, GmSearch, GmSelect, GmSortTh, GmTh } from "../../ui/primitives";
+import { GmBadge, GmButton, GmCard, GmConfirm, GmEmpty, GmMenu, GmPagination, GmResponsiveDataView, GmSearch, GmSelect, GmSortTh, GmTh, GmViewToggle, type GmViewMode } from "../../ui/primitives";
 import { InstallationBadge, PublishingBadge } from "../../ui/StatusBadges";
 import { GM_BASE } from "../components/GmSectionShell";
 import { useRun } from "../components/useRun";
@@ -91,6 +91,7 @@ export function GamesTable({ games }: { games: ManagedGame[] }) {
   const [sort, setSort] = useState<{ key: SortKey; dir: "asc" | "desc" }>({ key: "updated", dir: "desc" });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [view, setView] = useState<GmViewMode>("table");
 
   const categories = useMemo(() => Array.from(new Set([...GAME_CATEGORIES, ...games.map((g) => g.category)])), [games]);
 
@@ -120,7 +121,7 @@ export function GamesTable({ games }: { games: ManagedGame[] }) {
     <GmCard>
       <div className="flex flex-col gap-3 border-b border-white/[0.06] p-4 lg:flex-row lg:items-center">
         <GmSearch className="lg:max-w-sm lg:flex-1" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="Search by name, Game ID or developer" aria-label="Search games" />
-        <div className="grid grid-cols-2 gap-2 lg:ml-auto lg:flex">
+        <div className="grid grid-cols-2 gap-2 lg:ml-auto lg:flex lg:items-center">
           <GmSelect aria-label="Filter by category" className="lg:w-44" value={category} onChange={(e) => { setCategory(e.target.value); setPage(1); }}>
             <option value="all">All categories</option>
             {categories.map((c) => <option key={c} value={c}>{c}</option>)}
@@ -128,6 +129,7 @@ export function GamesTable({ games }: { games: ManagedGame[] }) {
           <GmSelect aria-label="Filter by status" className="lg:w-44" value={status} onChange={(e) => { setStatus(e.target.value as StatusFilter); setPage(1); }}>
             {STATUS_OPTIONS.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
           </GmSelect>
+          <GmViewToggle mode={view} onChange={setView} />
         </div>
       </div>
 
@@ -139,50 +141,97 @@ export function GamesTable({ games }: { games: ManagedGame[] }) {
           action={filtered ? <GmButton variant="outline" onClick={() => { setQ(""); setCategory("all"); setStatus("all"); }}>Clear filters</GmButton> : undefined}
         />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[1080px] text-sm">
-            <thead className="border-b border-white/[0.06] bg-black/25">
-              <tr>
-                <GmTh>Game</GmTh>
-                {sortTh("category", "Category")}
-                {sortTh("version", "Version")}
-                {sortTh("size", "Package size")}
-                <GmTh>Installation</GmTh>
-                <GmTh>Publishing</GmTh>
-                {sortTh("updated", "Last updated")}
-                <GmTh align="right">Actions</GmTh>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/[0.05]">
+        <GmResponsiveDataView
+          mode={view}
+          table={
+            <table className="w-full min-w-[1080px] text-sm">
+              <thead className="border-b border-white/[0.06] bg-black/25">
+                <tr>
+                  <GmTh>Game</GmTh>
+                  {sortTh("category", "Category")}
+                  {sortTh("version", "Version")}
+                  {sortTh("size", "Package size")}
+                  <GmTh>Installation</GmTh>
+                  <GmTh>Publishing</GmTh>
+                  {sortTh("updated", "Last updated")}
+                  <GmTh align="right">Actions</GmTh>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-white/[0.05]">
+                {visible.map((g) => {
+                  const v = currentVersion(g);
+                  return (
+                    <tr key={g.id} className="transition hover:bg-white/[0.025]">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Thumb game={g} />
+                          <div className="min-w-0">
+                            <Link href={`${GM_BASE}/${g.id}`} className="block truncate font-semibold text-white hover:text-gold-200">{g.name}</Link>
+                            <p className="truncate font-mono text-[11.5px] text-white/38">{g.id}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 text-white/65">{g.category}</td>
+                      <td className="px-4 py-3">
+                        <span className="font-num font-semibold text-white">{v.version}</span>
+                        {hasPendingUpdate(g) && <GmBadge tone="violet" className="ml-2">Update pending</GmBadge>}
+                      </td>
+                      <td className="px-4 py-3 font-num text-white/65">{formatBytes(v.package.sizeBytes)}</td>
+                      <td className="px-4 py-3"><InstallationBadge installation={g.installation} /></td>
+                      <td className="px-4 py-3"><PublishingBadge publishing={g.publishing} /></td>
+                      <td className="whitespace-nowrap px-4 py-3 text-white/55">{formatDay(g.updatedAt)}</td>
+                      <td className="px-4 py-3"><RowActions game={g} /></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          }
+          cards={
+            <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
               {visible.map((g) => {
                 const v = currentVersion(g);
                 return (
-                  <tr key={g.id} className="transition hover:bg-white/[0.025]">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <Thumb game={g} />
-                        <div className="min-w-0">
-                          <Link href={`${GM_BASE}/${g.id}`} className="block truncate font-semibold text-white hover:text-gold-200">{g.name}</Link>
-                          <p className="truncate font-mono text-[11.5px] text-white/38">{g.id}</p>
+                  <article key={g.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-4 transition hover:border-gold-400/25">
+                    <div className="flex items-start gap-3">
+                      <Thumb game={g} />
+                      <div className="min-w-0 flex-1">
+                        <Link href={`${GM_BASE}/${g.id}`} className="block truncate font-semibold text-white hover:text-gold-200">{g.name}</Link>
+                        <p className="truncate font-mono text-[11px] text-white/40">{g.id}</p>
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          <InstallationBadge installation={g.installation} />
+                          <PublishingBadge publishing={g.publishing} />
+                          {hasPendingUpdate(g) && <GmBadge tone="violet">Update pending</GmBadge>}
                         </div>
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-white/65">{g.category}</td>
-                    <td className="px-4 py-3">
-                      <span className="font-num font-semibold text-white">{v.version}</span>
-                      {hasPendingUpdate(g) && <GmBadge tone="violet" className="ml-2">Update pending</GmBadge>}
-                    </td>
-                    <td className="px-4 py-3 font-num text-white/65">{formatBytes(v.package.sizeBytes)}</td>
-                    <td className="px-4 py-3"><InstallationBadge installation={g.installation} /></td>
-                    <td className="px-4 py-3"><PublishingBadge publishing={g.publishing} /></td>
-                    <td className="whitespace-nowrap px-4 py-3 text-white/55">{formatDay(g.updatedAt)}</td>
-                    <td className="px-4 py-3"><RowActions game={g} /></td>
-                  </tr>
+                    </div>
+                    <dl className="grid grid-cols-2 gap-2.5 border-t border-white/[0.06] pt-3 text-xs">
+                      <div>
+                        <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Category</dt>
+                        <dd className="mt-0.5 text-white/80">{g.category}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Version</dt>
+                        <dd className="mt-0.5 font-num font-semibold text-white">{v.version}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Package size</dt>
+                        <dd className="mt-0.5 font-num text-white/75">{formatBytes(v.package.sizeBytes)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Updated</dt>
+                        <dd className="mt-0.5 text-white/65">{formatDay(g.updatedAt)}</dd>
+                      </div>
+                    </dl>
+                    <div className="border-t border-white/[0.06] pt-3">
+                      <RowActions game={g} />
+                    </div>
+                  </article>
                 );
               })}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          }
+        />
       )}
       <GmPagination page={safePage} pageSize={pageSize} total={rows.length} onPage={setPage} onPageSize={(n) => { setPageSize(n); setPage(1); }} />
     </GmCard>

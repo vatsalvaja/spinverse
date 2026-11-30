@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RotateCcw, UsersRound } from "lucide-react";
-import { AButton, ASelect, Card, EmptyState, PageHeader, SearchInput, StatCard, Th } from "@/components/admin/ui";
+import { AButton, ASelect, Card, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, SearchInput, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { Avatar } from "@/components/ui/avatar";
 import { useAccess } from "@/features/access/AccessProvider";
 import { allClients, masters } from "@/features/access/selectors";
@@ -15,6 +15,7 @@ export default function SuperAdminClientsPage() {
   const [q, setQ] = useState("");
   const [masterId, setMasterId] = useState("all");
   const [status, setStatus] = useState("all");
+  const [view, setView] = useState<ListingViewMode>("table");
 
   const masterList = useMemo(() => masters(data), [data]);
   const masterMap = useMemo(() => new Map(masterList.map((m) => [m.id, m])), [masterList]);
@@ -50,7 +51,7 @@ export default function SuperAdminClientsPage() {
       </div>
 
       <Card>
-        <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_220px_180px]">
+        <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_210px_170px_auto] lg:items-end">
           <div className="flex flex-col gap-1 text-xs font-medium text-slate-500">
             <span>Search</span>
             <SearchInput value={q} onChange={(e) => setQ(e.target.value)} placeholder="Client name, @username, ID or master" aria-label="Search clients" />
@@ -64,6 +65,7 @@ export default function SuperAdminClientsPage() {
             <option value="active">Active</option>
             <option value="inactive">Inactive</option>
           </ASelect>
+          <ViewModeToggle mode={view} onChange={setView} />
         </div>
 
         {filtersOn && (
@@ -73,50 +75,88 @@ export default function SuperAdminClientsPage() {
           </div>
         )}
 
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
-            <thead className="border-b border-slate-100 bg-slate-50/70">
-              <tr><Th>Client</Th><Th>Owning Master</Th><Th>Status</Th><Th align="right">Coin balance</Th><Th>Created</Th></tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {rows.map((c) => {
-                const owner = c.parentId ? masterMap.get(c.parentId) : undefined;
-                return (
-                  <tr key={c.id} className="hover:bg-slate-50/60">
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-3">
-                        <Avatar name={c.name} tone="light" size={34} />
-                        <div>
-                          <p className="font-medium text-slate-900">{c.name}</p>
-                          <p className="ad-mono text-[11px] text-slate-400">@{c.username} · {c.id}</p>
+        {!rows.length ? (
+          <EmptyState
+            title="No clients found"
+            body={filtersOn ? "Try adjusting your search or filters." : "Clients created by masters will appear here."}
+            action={filtersOn ? <AButton onClick={reset}>Reset filters</AButton> : undefined}
+          />
+        ) : (
+          <ResponsiveDataView
+            mode={view}
+            table={
+              <table className="w-full min-w-[860px] text-sm">
+                <thead className="border-b border-slate-100 bg-slate-50/70">
+                  <tr><Th>Client</Th><Th>Owning Master</Th><Th>Status</Th><Th align="right">Coin balance</Th><Th>Created</Th></tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((c) => {
+                    const owner = c.parentId ? masterMap.get(c.parentId) : undefined;
+                    return (
+                      <tr key={c.id} className="hover:bg-slate-50/60">
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-3">
+                            <Avatar name={c.name} tone="light" size={34} />
+                            <div>
+                              <p className="font-medium text-slate-900">{c.name}</p>
+                              <p className="ad-mono text-[11px] text-slate-400">@{c.username} · {c.id}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          {owner ? (
+                            <Link href={`/super-admin/masters/${owner.id}`} className="font-medium text-gold-700 hover:underline">
+                              {owner.name} <span className="ad-mono text-xs text-slate-400">({owner.id})</span>
+                            </Link>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3"><StatusPill status={c.status} /></td>
+                        <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{coins(c.balance)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDate(c.createdAt)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            }
+            cards={
+              <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                {rows.map((c) => {
+                  const owner = c.parentId ? masterMap.get(c.parentId) : undefined;
+                  return (
+                    <ListingCard key={c.id}>
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <Avatar name={c.name} tone="light" size={34} />
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{c.name}</p>
+                            <p className="ad-mono truncate text-[11px] text-slate-400">@{c.username} · {c.id}</p>
+                          </div>
                         </div>
+                        <StatusPill status={c.status} />
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {owner ? (
-                        <Link href={`/super-admin/masters/${owner.id}`} className="font-medium text-gold-700 hover:underline">
-                          {owner.name} <span className="ad-mono text-xs text-slate-400">({owner.id})</span>
-                        </Link>
-                      ) : (
-                        <span className="text-slate-400">—</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3"><StatusPill status={c.status} /></td>
-                    <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{coins(c.balance)}</td>
-                    <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDate(c.createdAt)}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          {!rows.length && (
-            <EmptyState
-              title="No clients found"
-              body={filtersOn ? "Try adjusting your search or filters." : "Clients created by masters will appear here."}
-              action={filtersOn ? <AButton onClick={reset}>Reset filters</AButton> : undefined}
-            />
-          )}
-        </div>
+                      <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                        <ListingField label="Owning Master" className="col-span-2">
+                          {owner ? (
+                            <Link href={`/super-admin/masters/${owner.id}`} className="font-medium text-gold-700 hover:underline">
+                              {owner.name} <span className="ad-mono text-xs text-slate-400">({owner.id})</span>
+                            </Link>
+                          ) : (
+                            <span className="text-slate-400">—</span>
+                          )}
+                        </ListingField>
+                        <ListingField label="Coin balance"><span className="font-semibold tabular-nums text-slate-900">{coins(c.balance)}</span></ListingField>
+                        <ListingField label="Created"><span className="text-slate-600">{formatDate(c.createdAt)}</span></ListingField>
+                      </dl>
+                    </ListingCard>
+                  );
+                })}
+              </div>
+            }
+          />
+        )}
       </Card>
     </div>
   );

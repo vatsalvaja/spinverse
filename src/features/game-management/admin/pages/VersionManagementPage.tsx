@@ -11,7 +11,7 @@ import { compareSemver, isSemver } from "../../lib/semver";
 import { gameManagementApi, GmApiError } from "../../services/gameManagementApi";
 import { useGame, useGmState, useHydrated } from "../../store/useGm";
 import type { GameVersion, ManagedGame } from "../../types";
-import { GmBadge, GmButton, GmCard, GmCardHeader, GmConfirm, GmEmpty, GmField, GmInput, GmLinkButton, GmNotice, GmPageHeader, GmSkeleton, GmTextarea, GmTh } from "../../ui/primitives";
+import { GmBadge, GmButton, GmCard, GmCardHeader, GmConfirm, GmEmpty, GmField, GmInput, GmLinkButton, GmNotice, GmPageHeader, GmResponsiveDataView, GmSkeleton, GmTextarea, GmTh, GmViewToggle, type GmViewMode } from "../../ui/primitives";
 import { VersionLabelBadge } from "../../ui/StatusBadges";
 import { GM_BASE } from "../components/GmSectionShell";
 import { PackageDropzone, type PackageFile } from "../components/UploadDropzone";
@@ -62,6 +62,7 @@ function Inner({ game }: { game: ManagedGame }) {
   const { jobs } = useGmState();
   const job = jobs[game.id];
   const [confirm, setConfirm] = useState<Confirming>(null);
+  const [historyView, setHistoryView] = useState<GmViewMode>("table");
 
   const published = publishedVersion(game);
   const installed = installedVersion(game);
@@ -175,31 +176,80 @@ function Inner({ game }: { game: ManagedGame }) {
 
         {/* ---- history ---- */}
         <GmCard>
-          <GmCardHeader icon={<History />} title="Version history" description="Append-only. Rollback re-deploys an earlier installed version." />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[820px] text-sm">
-              <thead className="border-b border-white/[0.06] bg-black/25">
-                <tr><GmTh>Version</GmTh><GmTh>Status</GmTh><GmTh>Package</GmTh><GmTh>Uploaded</GmTh><GmTh>Release notes</GmTh><GmTh align="right">Actions</GmTh></tr>
-              </thead>
-              <tbody className="divide-y divide-white/[0.05]">
+          <GmCardHeader
+            icon={<History />}
+            title="Version history"
+            description="Append-only. Rollback re-deploys an earlier installed version."
+            action={<GmViewToggle mode={historyView} onChange={setHistoryView} />}
+          />
+          <GmResponsiveDataView
+            mode={historyView}
+            table={
+              <table className="w-full min-w-[820px] text-sm">
+                <thead className="border-b border-white/[0.06] bg-black/25">
+                  <tr><GmTh>Version</GmTh><GmTh>Status</GmTh><GmTh>Package</GmTh><GmTh>Uploaded</GmTh><GmTh>Release notes</GmTh><GmTh align="right">Actions</GmTh></tr>
+                </thead>
+                <tbody className="divide-y divide-white/[0.05]">
+                  {history.map((v) => {
+                    const canRollback = targets.some((t) => t.id === v.id);
+                    return (
+                      <tr key={v.id} className="align-top">
+                        <td className="px-4 py-3 font-num text-base font-semibold text-white">{v.version}</td>
+                        <td className="px-4 py-3"><div className="flex flex-wrap gap-1.5">{labelsFor(game, v).map((l) => <VersionLabelBadge key={l} label={l} />)}<ValidationBadge v={v} /></div></td>
+                        <td className="px-4 py-3"><p className="max-w-[200px] truncate font-mono text-[12px] text-white/55">{v.package.fileName}</p><p className="font-num text-xs text-white/38">{formatBytes(v.package.sizeBytes)}</p></td>
+                        <td className="whitespace-nowrap px-4 py-3 text-white/55">{formatStamp(v.package.uploadedAt)}</td>
+                        <td className="max-w-[320px] px-4 py-3 text-[13px] leading-relaxed text-white/55">{v.releaseNotes || <span className="text-white/30">No notes</span>}</td>
+                        <td className="px-4 py-3 text-right">
+                          {canRollback && <GmButton size="sm" variant="outline" disabled={installing} onClick={() => setConfirm({ kind: "rollback", version: v })}><Undo2 className="h-3.5 w-3.5" /> Roll back</GmButton>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            }
+            cards={
+              <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
                 {history.map((v) => {
                   const canRollback = targets.some((t) => t.id === v.id);
                   return (
-                    <tr key={v.id} className="align-top">
-                      <td className="px-4 py-3 font-num text-base font-semibold text-white">{v.version}</td>
-                      <td className="px-4 py-3"><div className="flex flex-wrap gap-1.5">{labelsFor(game, v).map((l) => <VersionLabelBadge key={l} label={l} />)}<ValidationBadge v={v} /></div></td>
-                      <td className="px-4 py-3"><p className="max-w-[200px] truncate font-mono text-[12px] text-white/55">{v.package.fileName}</p><p className="font-num text-xs text-white/38">{formatBytes(v.package.sizeBytes)}</p></td>
-                      <td className="whitespace-nowrap px-4 py-3 text-white/55">{formatStamp(v.package.uploadedAt)}</td>
-                      <td className="max-w-[320px] px-4 py-3 text-[13px] leading-relaxed text-white/55">{v.releaseNotes || <span className="text-white/30">No notes</span>}</td>
-                      <td className="px-4 py-3 text-right">
-                        {canRollback && <GmButton size="sm" variant="outline" disabled={installing} onClick={() => setConfirm({ kind: "rollback", version: v })}><Undo2 className="h-3.5 w-3.5" /> Roll back</GmButton>}
-                      </td>
-                    </tr>
+                    <article key={v.id} className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-white/[0.08] bg-white/[0.025] p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <span className="font-num text-lg font-bold text-white">{v.version}</span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {labelsFor(game, v).map((l) => <VersionLabelBadge key={l} label={l} />)}
+                          <ValidationBadge v={v} />
+                        </div>
+                      </div>
+                      <dl className="grid grid-cols-2 gap-2.5 border-t border-white/[0.06] pt-3 text-xs">
+                        <div className="min-w-0">
+                          <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Package</dt>
+                          <dd className="mt-0.5 truncate font-mono text-white/75" title={v.package.fileName}>{v.package.fileName}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Size</dt>
+                          <dd className="mt-0.5 font-num text-white/75">{formatBytes(v.package.sizeBytes)}</dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Uploaded</dt>
+                          <dd className="mt-0.5 text-white/65">{formatStamp(v.package.uploadedAt)}</dd>
+                        </div>
+                        <div className="col-span-2">
+                          <dt className="text-[10.5px] uppercase tracking-wider text-white/35">Release notes</dt>
+                          <dd className="mt-0.5 text-white/65">{v.releaseNotes || <span className="text-white/30">No notes</span>}</dd>
+                        </div>
+                      </dl>
+                      {canRollback && (
+                        <div className="border-t border-white/[0.06] pt-3">
+                          <GmButton size="sm" variant="outline" className="w-full" disabled={installing} onClick={() => setConfirm({ kind: "rollback", version: v })}><Undo2 className="h-3.5 w-3.5" /> Roll back</GmButton>
+                        </div>
+                      )}
+                    </article>
                   );
                 })}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            }
+          />
           {events.length > 0 && (
             <div className="border-t border-white/[0.06] p-5">
               <p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-white/38">Recent activity</p>

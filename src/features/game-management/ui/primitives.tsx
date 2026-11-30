@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, Loader2, MoreHorizontal, Search, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, ChevronsUpDown, LayoutGrid, Loader2, MoreHorizontal, Search, Table2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -424,6 +424,72 @@ export function GmEmpty({ icon, title, body, action }: { icon: ReactNode; title:
       <p className="mt-1 max-w-sm text-sm leading-relaxed text-white/45">{body}</p>
       {action && <div className="mt-5">{action}</div>}
     </div>
+  );
+}
+
+/* ---------- Responsive Listing / View Switcher ---------- */
+export type GmViewMode = "table" | "cards";
+
+export function GmViewToggle({
+  mode,
+  onChange,
+  className,
+}: {
+  mode: GmViewMode;
+  onChange: (m: GmViewMode) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Listing layout view"
+      className={cn(
+        "hidden shrink-0 items-center rounded-xl border border-white/10 bg-black/40 p-1 lg:inline-flex",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onChange("table")}
+        aria-pressed={mode === "table"}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition",
+          mode === "table" ? "bg-gold-400/20 text-gold-200 ring-1 ring-gold-400/35" : "text-white/55 hover:text-white",
+        )}
+      >
+        <Table2 className="h-3.5 w-3.5" />
+        <span>Table View</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("cards")}
+        aria-pressed={mode === "cards"}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-xs font-semibold transition",
+          mode === "cards" ? "bg-gold-400/20 text-gold-200 ring-1 ring-gold-400/35" : "text-white/55 hover:text-white",
+        )}
+      >
+        <LayoutGrid className="h-3.5 w-3.5" />
+        <span>Card View</span>
+      </button>
+    </div>
+  );
+}
+
+export function GmResponsiveDataView({
+  mode,
+  table,
+  cards,
+}: {
+  mode: GmViewMode;
+  table: ReactNode;
+  cards: ReactNode;
+}) {
+  return (
+    <>
+      <div className={cn(mode === "table" ? "lg:hidden" : "block")}>{cards}</div>
+      {mode === "table" && <div className="hidden overflow-x-auto lg:block">{table}</div>}
+    </>
   );
 }
 

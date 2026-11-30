@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from "react";
-import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, ChevronsUpDown, LayoutGrid, Search, Table2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ---------- Buttons ---------- */
@@ -189,6 +189,96 @@ export function EmptyState({ title, body, action }: { title: string; body: strin
       <p className="mt-4 text-sm font-semibold text-slate-900">{title}</p>
       <p className="mt-1 max-w-sm text-sm text-slate-500">{body}</p>
       {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/* ---------- Responsive Listing / View Switcher ---------- */
+export type ListingViewMode = "table" | "cards";
+
+/** Desktop switcher between Table View (default) and Box/Card View; hidden on mobile/tablet where Box/Card View is compulsory. */
+export function ViewModeToggle({
+  mode,
+  onChange,
+  className,
+}: {
+  mode: ListingViewMode;
+  onChange: (m: ListingViewMode) => void;
+  className?: string;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Listing layout view"
+      className={cn(
+        "hidden shrink-0 items-center rounded-lg border border-slate-200 bg-slate-100/80 p-0.5 lg:inline-flex",
+        className,
+      )}
+    >
+      <button
+        type="button"
+        onClick={() => onChange("table")}
+        aria-pressed={mode === "table"}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition whitespace-nowrap",
+          mode === "table" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+        )}
+      >
+        <Table2 className="h-3.5 w-3.5" />
+        <span>Table View</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("cards")}
+        aria-pressed={mode === "cards"}
+        className={cn(
+          "inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition whitespace-nowrap",
+          mode === "cards" ? "bg-white text-slate-900 shadow-sm" : "text-slate-600 hover:text-slate-900",
+        )}
+      >
+        <LayoutGrid className="h-3.5 w-3.5" />
+        <span>Card View</span>
+      </button>
+    </div>
+  );
+}
+
+/** Always shows `cards` below `lg` (<1024px) with zero horizontal scroll; on `lg+` respects the selected `mode`. */
+export function ResponsiveDataView({
+  mode,
+  table,
+  cards,
+}: {
+  mode: ListingViewMode;
+  table: ReactNode;
+  cards: ReactNode;
+}) {
+  return (
+    <>
+      <div className={cn(mode === "table" ? "lg:hidden" : "block")}>{cards}</div>
+      {mode === "table" && <div className="hidden overflow-x-auto lg:block">{table}</div>}
+    </>
+  );
+}
+
+export function ListingCard({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <article
+      className={cn(
+        "flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-slate-200/90 bg-slate-50/40 p-4 transition hover:border-slate-300 hover:bg-white",
+        className,
+      )}
+    >
+      {children}
+    </article>
+  );
+}
+
+export function ListingField({ label, children, className }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={cn("min-w-0", className)}>
+      <dt className="text-[11px] font-medium uppercase tracking-wider text-slate-400">{label}</dt>
+      <dd className="mt-0.5 break-words text-[13px] font-medium text-slate-800">{children}</dd>
     </div>
   );
 }

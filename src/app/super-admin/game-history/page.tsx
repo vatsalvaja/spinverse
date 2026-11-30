@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Eye, History, RefreshCw, ShieldCheck, Trophy, Wallet } from "lucide-react";
-import { AButton, AInput, ASelect, Badge, Card, EmptyState, PageHeader, StatCard, Th } from "@/components/admin/ui";
+import { AButton, AInput, ASelect, Badge, Card, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { BackendModeBanner } from "@/components/admin/views/BackendModeBanner";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
@@ -41,6 +41,7 @@ export default function SuperAdminGameHistoryPage() {
   const [inspectBusy, setInspectBusy] = useState(false);
   const [detail, setDetail] = useState<BackendRoundHistoryDetail | null>(null);
   const [audit, setAudit] = useState<BackendRoundAudit | null>(null);
+  const [view, setView] = useState<ListingViewMode>("table");
 
   const load = useCallback(async () => {
     const hasBackend = isBackendConfigured();
@@ -152,70 +153,146 @@ export default function SuperAdminGameHistoryPage() {
           <AInput label="To" type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} disabled={!connected} />
         </div>
 
-        <div className="overflow-x-auto">
-          {connected ? (
-            <>
-              <table className="w-full min-w-[1040px] text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/70">
-                  <tr>
-                    <Th>Round ID</Th><Th>Player</Th><Th>Game</Th><Th>Status</Th><Th>Outcome</Th>
-                    <Th align="right">Stake</Th><Th align="right">Payout</Th><Th>Engine / Pkg</Th><Th>Started</Th><Th align="right">RNG Audit</Th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {items.map((r) => (
-                    <tr key={r.id} className="hover:bg-slate-50/60">
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-700">{r.id.slice(0, 8)}… (#{r.roundNumber})</td>
-                      <td className="px-4 py-3 text-slate-800">{r.user?.name ?? r.userId}</td>
-                      <td className="px-4 py-3 font-medium text-slate-900">{r.gameName}</td>
-                      <td className="px-4 py-3"><Badge tone={r.status === "SETTLED" ? "green" : "amber"} dot>{r.status}</Badge></td>
-                      <td className="px-4 py-3">{r.outcome ? <Badge tone={r.outcome === "WIN" ? "green" : r.outcome === "LOSS" ? "red" : "slate"}>{r.outcome}</Badge> : "—"}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatPoints(r.stake)}</td>
-                      <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{formatPoints(r.payout)}</td>
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-500">v{r.engineVersion}{r.packageVersion ? ` / ${r.packageVersion}` : ""}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(r.startedAt)}</td>
-                      <td className="px-4 py-3 text-right">
-                        <AButton size="sm" onClick={() => void inspectRound(r.id)}><Eye className="h-3.5 w-3.5" /> Inspect</AButton>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!items.length && <EmptyState title="No rounds found" body={loading ? "Loading rounds…" : "No game rounds match these filters."} />}
-              {totalPages > 1 && (
-                <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
-                  <AButton size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</AButton>
-                  <span>Page {page} of {totalPages}</span>
-                  <AButton size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</AButton>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-500">
-                Demo preview from mock ledger transactions (authoritative RNG seeds, commitments and round states require a connected NestJS backend).
-              </div>
-              <table className="w-full min-w-[820px] text-sm">
-                <thead className="border-b border-slate-100 bg-slate-50/70">
-                  <tr><Th>Entry ID</Th><Th>Player</Th><Th>Game</Th><Th>Type</Th><Th align="right">Credit</Th><Th align="right">Debit</Th><Th>Timestamp</Th></tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {demoSessions.map((t) => (
-                    <tr key={t.id} className="hover:bg-slate-50/60">
-                      <td className="ad-mono px-4 py-3 text-xs text-slate-700">{t.id}</td>
-                      <td className="px-4 py-3 font-medium text-slate-800">{t.userName}</td>
-                      <td className="px-4 py-3 text-slate-700">{t.game ?? "—"}</td>
-                      <td className="px-4 py-3"><Badge tone={t.type === "earned" ? "green" : "slate"}>{t.type}</Badge></td>
-                      <td className="px-4 py-3 text-right tabular-nums text-emerald-700">{t.credit ? `+${formatPoints(t.credit)}` : "—"}</td>
-                      <td className="px-4 py-3 text-right tabular-nums text-slate-700">{t.debit ? `−${formatPoints(t.debit)}` : "—"}</td>
-                      <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(t.timestamp)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </>
-          )}
+        <div className="hidden items-center justify-between border-b border-slate-100 px-4 py-2.5 lg:flex">
+          <span className="text-xs font-medium text-slate-500">
+            {connected ? `${items.length} round(s) shown` : `${demoSessions.length} demo ledger entries`}
+          </span>
+          <ViewModeToggle mode={view} onChange={setView} />
         </div>
+
+        {connected ? (
+          <>
+            {!items.length ? (
+              <EmptyState title="No rounds found" body={loading ? "Loading rounds…" : "No game rounds match these filters."} />
+            ) : (
+              <ResponsiveDataView
+                mode={view}
+                table={
+                  <table className="w-full min-w-[1040px] text-sm">
+                    <thead className="border-b border-slate-100 bg-slate-50/70">
+                      <tr>
+                        <Th>Round ID</Th><Th>Player</Th><Th>Game</Th><Th>Status</Th><Th>Outcome</Th>
+                        <Th align="right">Stake</Th><Th align="right">Payout</Th><Th>Engine / Pkg</Th><Th>Started</Th><Th align="right">RNG Audit</Th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {items.map((r) => (
+                        <tr key={r.id} className="hover:bg-slate-50/60">
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-700">{r.id.slice(0, 8)}… (#{r.roundNumber})</td>
+                          <td className="px-4 py-3 text-slate-800">{r.user?.name ?? r.userId}</td>
+                          <td className="px-4 py-3 font-medium text-slate-900">{r.gameName}</td>
+                          <td className="px-4 py-3"><Badge tone={r.status === "SETTLED" ? "green" : "amber"} dot>{r.status}</Badge></td>
+                          <td className="px-4 py-3">{r.outcome ? <Badge tone={r.outcome === "WIN" ? "green" : r.outcome === "LOSS" ? "red" : "slate"}>{r.outcome}</Badge> : "—"}</td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-700">{formatPoints(r.stake)}</td>
+                          <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{formatPoints(r.payout)}</td>
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-500">v{r.engineVersion}{r.packageVersion ? ` / ${r.packageVersion}` : ""}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(r.startedAt)}</td>
+                          <td className="px-4 py-3 text-right">
+                            <AButton size="sm" onClick={() => void inspectRound(r.id)}><Eye className="h-3.5 w-3.5" /> Inspect</AButton>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                }
+                cards={
+                  <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                    {items.map((r) => (
+                      <ListingCard key={r.id}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate text-sm font-semibold text-slate-900">{r.gameName}</p>
+                            <span className="ad-mono block truncate text-xs text-slate-500">{r.id.slice(0, 8)}… (#{r.roundNumber})</span>
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Badge tone={r.status === "SETTLED" ? "green" : "amber"} dot>{r.status}</Badge>
+                            {r.outcome && <Badge tone={r.outcome === "WIN" ? "green" : r.outcome === "LOSS" ? "red" : "slate"}>{r.outcome}</Badge>}
+                          </div>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Player"><span>{r.user?.name ?? r.userId}</span></ListingField>
+                          <ListingField label="Engine / Pkg"><span className="ad-mono text-xs">v{r.engineVersion}{r.packageVersion ? ` / ${r.packageVersion}` : ""}</span></ListingField>
+                          <ListingField label="Stake"><span className="tabular-nums">{formatPoints(r.stake)}</span></ListingField>
+                          <ListingField label="Payout"><span className="font-semibold tabular-nums text-slate-900">{formatPoints(r.payout)}</span></ListingField>
+                          <ListingField label="Started" className="col-span-2"><span className="text-slate-600">{formatDateTime(r.startedAt)}</span></ListingField>
+                        </dl>
+                        <div className="flex justify-end border-t border-slate-100 pt-3">
+                          <AButton size="sm" onClick={() => void inspectRound(r.id)}><Eye className="h-3.5 w-3.5" /> Inspect RNG Audit</AButton>
+                        </div>
+                      </ListingCard>
+                    ))}
+                  </div>
+                }
+              />
+            )}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-end gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+                <AButton size="sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Previous</AButton>
+                <span>Page {page} of {totalPages}</span>
+                <AButton size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</AButton>
+              </div>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="border-b border-slate-100 bg-slate-50/70 px-4 py-2.5 text-xs text-slate-500">
+              Demo preview from mock ledger transactions (authoritative RNG seeds, commitments and round states require a connected NestJS backend).
+            </div>
+            {!demoSessions.length ? (
+              <EmptyState title="No demo sessions" body="No mock sessions match the selected game filter." />
+            ) : (
+              <ResponsiveDataView
+                mode={view}
+                table={
+                  <table className="w-full min-w-[820px] text-sm">
+                    <thead className="border-b border-slate-100 bg-slate-50/70">
+                      <tr><Th>Entry ID</Th><Th>Player</Th><Th>Game</Th><Th>Type</Th><Th align="right">Credit</Th><Th align="right">Debit</Th><Th>Timestamp</Th></tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {demoSessions.map((t) => (
+                        <tr key={t.id} className="hover:bg-slate-50/60">
+                          <td className="ad-mono px-4 py-3 text-xs text-slate-700">{t.id}</td>
+                          <td className="px-4 py-3 font-medium text-slate-800">{t.userName}</td>
+                          <td className="px-4 py-3 text-slate-700">{t.game ?? "—"}</td>
+                          <td className="px-4 py-3"><Badge tone={t.type === "earned" ? "green" : "slate"}>{t.type}</Badge></td>
+                          <td className="px-4 py-3 text-right tabular-nums text-emerald-700">{t.credit ? `+${formatPoints(t.credit)}` : "—"}</td>
+                          <td className="px-4 py-3 text-right tabular-nums text-slate-700">{t.debit ? `−${formatPoints(t.debit)}` : "—"}</td>
+                          <td className="whitespace-nowrap px-4 py-3 text-slate-500">{formatDateTime(t.timestamp)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                }
+                cards={
+                  <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-3">
+                    {demoSessions.map((t) => (
+                      <ListingCard key={t.id}>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <span className="ad-mono block truncate text-xs font-semibold text-slate-800">{t.id}</span>
+                            <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">{t.userName}</p>
+                          </div>
+                          <Badge tone={t.type === "earned" ? "green" : "slate"}>{t.type}</Badge>
+                        </div>
+                        <dl className="grid grid-cols-2 gap-2.5 border-t border-slate-100 pt-3">
+                          <ListingField label="Game"><span>{t.game ?? "—"}</span></ListingField>
+                          <ListingField label="Credit / Debit">
+                            {t.credit ? (
+                              <span className="tabular-nums text-emerald-700">+{formatPoints(t.credit)}</span>
+                            ) : (
+                              <span className="tabular-nums text-slate-700">{t.debit ? `−${formatPoints(t.debit)}` : "—"}</span>
+                            )}
+                          </ListingField>
+                          <ListingField label="Timestamp" className="col-span-2"><span className="text-slate-600">{formatDateTime(t.timestamp)}</span></ListingField>
+                        </dl>
+                      </ListingCard>
+                    ))}
+                  </div>
+                }
+              />
+            )}
+          </>
+        )}
       </Card>
 
       <Modal theme="light" size="lg" open={inspectOpen} onClose={() => setInspectOpen(false)} title="Round & RNG Audit Trail" description={detail ? `${detail.gameName} · Round #${detail.roundNumber} · ${detail.id}` : undefined}>
