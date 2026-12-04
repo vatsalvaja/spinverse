@@ -26,13 +26,13 @@ export function InfoPanel({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-label="Game information"
         onClick={(e) => e.stopPropagation()}
-        className="relative h-full w-full max-w-md overflow-y-auto border-l border-[#d4af4f]/35 bg-gradient-to-b from-[#1a1108] to-[#0a0604] p-6 shadow-2xl"
+        className="relative h-full w-full max-w-md overflow-y-auto border-l border-[#d4af4f]/35 bg-gradient-to-b from-[#1a1108] to-[#0a0604] px-6 pb-[max(24px,env(safe-area-inset-bottom,0px))] pt-[max(20px,env(safe-area-inset-top,0px))] shadow-2xl"
         initial={reduce ? false : { x: 60, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
         exit={{ x: 60, opacity: 0 }}
         transition={{ duration: 0.3, ease: [0.2, 0.7, 0.2, 1] }}
       >
-        <button onClick={onClose} aria-label="Close game information" className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-white hover:bg-white/10"><X className="h-4 w-4" /></button>
+        <button onClick={onClose} aria-label="Close game information" className="absolute right-4 top-[max(16px,env(safe-area-inset-top,0px))] flex h-10 w-10 items-center justify-center rounded-full border border-white/15 bg-black/30 text-white transition hover:bg-white/10 active:scale-95"><X className="h-4 w-4" /></button>
         <h2 className="title-pharaoh pr-10 text-3xl leading-tight">Pharaoh’s Fortune</h2>
         <p className="mt-1 text-sm text-[#d9c28a]">Classic 5×3 slot · {game.theme}</p>
         <p className="mt-4 text-[15px] leading-relaxed text-obsidian-100">{game.description}</p>

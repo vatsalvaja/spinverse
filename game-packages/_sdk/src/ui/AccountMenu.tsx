@@ -6,11 +6,11 @@ import { Avatar } from "./Avatar";
 
 // The three rules sets below are the account-menu rules from the host's launcher styles, unchanged.
 const ACCOUNT_CSS = `
-.lx-acct{display:flex;align-items:center;gap:9px;height:36px;padding:0 8px 0 4px;border-radius:10px;background:#10131d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);transition:box-shadow .2s,background .2s}
+.lx-acct{display:flex;align-items:center;gap:8px;height:40px;padding:0 8px 0 5px;border-radius:11px;background:#10131d;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);transition:box-shadow .2s,background .2s}
 .lx-acct:hover,.lx-acct[aria-expanded="true"]{background:#141828;box-shadow:inset 0 0 0 1px rgba(230,193,112,.45)}
 .lx-acct:focus-visible{outline:2px solid var(--lx-gold);outline-offset:2px}
 .lx-pop{background:#0f121c;border-radius:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09),0 24px 60px -12px #000;transform-origin:top right}
-.lx-pop-item{display:flex;align-items:center;gap:11px;width:100%;height:36px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;color:#b4bad0;transition:background .15s,color .15s}
+.lx-pop-item{display:flex;align-items:center;gap:11px;width:100%;min-height:40px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:500;color:#b4bad0;transition:background .15s,color .15s}
 .lx-pop-item:hover,.lx-pop-item:focus-visible{background:rgba(255,255,255,.07);color:#fff;outline:none}
 `;
 

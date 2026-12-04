@@ -42,17 +42,17 @@
 
 /* ---- Pharaoh’s Fortune: full-screen simulator ---- */
 .pf-root {
-  --top: clamp(48px, 8.5dvh, 88px);
-  --deck: clamp(116px, 23dvh, 220px);
-  --bez: clamp(8px, 1.6dvh, 22px);
-  --ip: clamp(3px, 0.8dvh, 10px);
-  --vpad: clamp(6px, 1.4dvh, 20px);
-  --spin: clamp(84px, 17dvh, 168px);
-  --rh: calc(100dvh - var(--top) - var(--deck) - 2 * var(--vpad) - 2 * var(--bez) - 2 * var(--ip));
-  --rw: max(240px, min(calc(var(--rh) * 5 / 3), calc(100vw - 2 * var(--bez) - 2 * var(--ip) - 12px)));
+  --top: calc(clamp(48px, 7.6dvh, 84px) + env(safe-area-inset-top, 0px));
+  --deck: clamp(116px, 21dvh, 210px);
+  --bez: clamp(8px, 1.5dvh, 22px);
+  --ip: clamp(3px, 0.75dvh, 10px);
+  --vpad: clamp(6px, 1.3dvh, 18px);
+  --spin: clamp(78px, min(19vw, 15dvh), 156px);
+  --rh: calc(100dvh - var(--top) - var(--deck) - env(safe-area-inset-bottom, 0px) - 2 * var(--vpad) - 2 * var(--bez) - 2 * var(--ip));
+  --rw: max(240px, min(calc(var(--rh) * 5 / 3), calc(100vw - 2 * var(--bez) - 2 * var(--ip) - 16px)));
 }
 @media (orientation: portrait) {
-  .pf-root { --deck: clamp(210px, 31dvh, 300px); --spin: clamp(92px, 13dvh, 132px); }
+  .pf-root { --deck: clamp(168px, 24dvh, 240px); --spin: clamp(80px, min(20vw, 12.5dvh), 124px); }
 }
 /* a winning line coming forward: it pops, then breathes */
 .pf-front { z-index: 5; animation: pf-front-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both, pf-front-pulse 1s ease-in-out 0.45s infinite; }

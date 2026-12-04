@@ -143,15 +143,15 @@ export function EnergyMeter({ count, total, od, hold, label }: { count: number; 
     return () => clearTimeout(t);
   }, [count]);
   const marks = [
-    { at: HOLD_TRIGGER, text: "HOLD & RESPIN" },
-    { at: OVERDRIVE_AT, text: "OVERDRIVE" },
-    { at: total, text: "GRAND" },
+    { at: HOLD_TRIGGER, text: "HOLD", tx: "-50%" },
+    { at: OVERDRIVE_AT, text: "OVERDRIVE", tx: "-40%" },
+    { at: total, text: "GRAND", tx: "-100%" },
   ];
   return (
-    <div className="relative w-full" style={{ paddingBottom: "calc(var(--cs)*.2)" }}>
-      <div className="mb-[calc(var(--cs)*.05)] flex items-center justify-between" style={{ fontSize: "max(8px,calc(var(--cs)*.13))", lineHeight: 1 }}>
+    <div className="relative w-full" style={{ paddingBottom: "max(18px,calc(var(--cs)*.24))" }}>
+      <div className="mb-[calc(var(--cs)*.06)] flex items-center justify-between" style={{ fontSize: "max(9px,calc(var(--cs)*.13))", lineHeight: 1 }}>
         <span className="no-disp" style={{ color: od ? "var(--c2)" : "var(--c1)", textShadow: "0 0 10px currentColor" }}>{label}</span>
-        <span className="no-num font-bold text-white/80">{count}<span className="text-white/40"> / {total}</span></span>
+        <span className="no-num font-bold text-white/85">{count}<span className="text-white/45"> / {total}</span></span>
       </div>
       <div className="relative">
         <div className="no-meter">
@@ -161,7 +161,7 @@ export function EnergyMeter({ count, total, od, hold, label }: { count: number; 
         </div>
         <div className="no-meterflow" />
         {marks.map((m) => (
-          <div key={m.text} className="absolute whitespace-nowrap no-disp" style={{ left: `${(m.at / total) * 100}%`, top: "calc(100% + var(--cs)*.03)", transform: "translateX(-100%)", fontSize: "max(7px,calc(var(--cs)*.095))", letterSpacing: ".1em", color: count >= m.at ? "#fff" : "rgba(170,185,255,.55)", textShadow: count >= m.at ? "0 0 8px var(--c1)" : "none", transition: "color .3s" }}>
+          <div key={m.text} className="no-disp absolute whitespace-nowrap" style={{ left: `${(m.at / total) * 100}%`, top: "calc(100% + max(3px,var(--cs)*.04))", transform: `translateX(${m.tx})`, fontSize: "max(8px,calc(var(--cs)*.1))", letterSpacing: ".08em", color: count >= m.at ? "#fff" : "rgba(170,185,255,.65)", textShadow: count >= m.at ? "0 0 8px var(--c1)" : "none", transition: "color .3s" }}>
             ▲ {m.text}
           </div>
         ))}

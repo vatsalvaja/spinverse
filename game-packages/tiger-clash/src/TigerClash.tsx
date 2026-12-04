@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, Music2, Volume2, VolumeX } from "lucide-react";
-import { LobbyLink, Modal, assetUrl, useGameHost, useReduceMotion } from "@spinverse/game-sdk";
+import { ArrowLeft, BookOpen, Heart, Music2, Volume2, VolumeX } from "lucide-react";
+import { LobbyLink, Modal, assetUrl, cn, useGameHost, useReduceMotion } from "@spinverse/game-sdk";
 import { TigerClashAudio } from "./audio";
 import { Arena, type ArenaHandle } from "./Arena";
 import { BottomPanels, PickBar } from "./Controls";
@@ -231,8 +231,8 @@ export function TigerClash() {
         <header className="tc-head">
           <div className="tc-head-l">
             <LobbyLink className="tc-btn" aria-label="Back to lobby">
-              <ArrowLeft className="h-4 w-4" />
-              <span>Back to Lobby</span>
+              <ArrowLeft className="h-4 w-4 shrink-0" />
+              <span className="hidden sm:inline">Back to Lobby</span>
             </LobbyLink>
           </div>
 
@@ -243,7 +243,7 @@ export function TigerClash() {
           <div className="tc-head-r">
             {needsEnable && (
               <button type="button" className="tc-pill" onClick={wake}>
-                <Volume2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Enable sound</span>
+                <Volume2 className="h-3.5 w-3.5 shrink-0" /> <span className="hidden sm:inline">Enable sound</span>
                 <span className="sm:hidden">Sound</span>
               </button>
             )}
@@ -254,16 +254,19 @@ export function TigerClash() {
             )}
             <div className="tc-bal" aria-label={`Demo balance ${money(snap.balance)}`}>
               <span className="tc-coin" aria-hidden />
-              <span className="tc-num text-[15px] font-bold tabular-nums text-[#f6dca0]">{money(snap.balance)}</span>
+              <span className="tc-num text-[14px] font-bold tabular-nums text-[#f6dca0] sm:text-[15px]">{money(snap.balance)}</span>
             </div>
+            <button type="button" className="tc-icon" aria-pressed={host.favorite} aria-label={host.favorite ? "Remove from favorites" : "Add to favorites"} title={host.favorite ? "Favorited" : "Favorite"} onClick={() => host.toggleFavorite()}>
+              <Heart className={cn("h-[18px] w-[18px]", host.favorite && "fill-rose-400 text-rose-400")} />
+            </button>
             <button type="button" className="tc-icon" aria-pressed={musicOn} aria-label={musicOn ? "Turn music off" : "Turn music on"} title="Music" onClick={toggleMusic}>
               <Music2 className="h-[18px] w-[18px]" />
             </button>
             <button type="button" className="tc-icon" aria-pressed={soundOn} aria-label={soundOn ? "Turn sound effects off" : "Turn sound effects on"} title="Sound effects" onClick={toggleSound}>
               {soundOn ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
             </button>
-            <button type="button" className="tc-btn" onClick={() => setRules(true)} aria-haspopup="dialog">
-              <BookOpen className="h-4 w-4" />
+            <button type="button" className="tc-btn" onClick={() => setRules(true)} aria-haspopup="dialog" aria-label="Game rules and payouts" title="Rules">
+              <BookOpen className="h-4 w-4 shrink-0" />
               <span className="hidden sm:inline">Rules</span>
             </button>
           </div>

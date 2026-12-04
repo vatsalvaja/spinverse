@@ -20,9 +20,9 @@ function RoundBtn({ label, onClick, pressed, off, children }: { label: string; o
 export function TopBar(p: { favorite: boolean; onFavorite: () => void; onInfo: () => void; musicOn: boolean; onMusic: () => void; soundOn: boolean; onSound: () => void }) {
   return (
     <div className="ac-top">
-      <div>
+      <div className="min-w-0">
         <LobbyLink aria-label="Back to lobby" className="ac-pill">
-          <ArrowLeft className="h-4 w-4" /> <span className="hidden min-[420px]:inline">Back to Lobby</span>
+          <ArrowLeft className="h-4 w-4 shrink-0" /> <span className="hidden min-[520px]:inline">Back to Lobby</span>
         </LobbyLink>
       </div>
       <h1 className="ac-title">Atlantis Cascade</h1>
@@ -313,17 +313,16 @@ export function InfoPanel({ onClose }: { onClose: () => void }) {
   return (
     <div className="ac-info" role="dialog" aria-modal="true" aria-label="Atlantis Cascade paytable and rules" onClick={onClose}>
       <div className="ac-info-card" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 className="ac-title !text-[clamp(1.2rem,3.4vw,2rem)]">How Atlantis Cascade plays</h2>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-[#bfeff5]">
-              Land groups of <b>5 or more</b> matching symbols that touch side to side. The group is paid and vanishes, and new symbols tumble in from above. Keep winning and the cascade keeps going. Each cascade in a spin raises the multiplier: x1, x2, x3 and up to x10.
-            </p>
-          </div>
+        <div className="sticky top-0 z-10 -mx-[clamp(16px,3vmin,32px)] flex items-center justify-between gap-4 border-b border-[#5ff7ef]/15 bg-[#062336]/95 px-[clamp(16px,3vmin,32px)] py-3.5 backdrop-blur-md">
+          <h2 className="ac-title !text-left !text-[clamp(1.1rem,3.4vw,1.8rem)]">How Atlantis Cascade plays</h2>
           <button onClick={onClose} aria-label="Close" className="ac-rbtn shrink-0">
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        <p className="mt-4 max-w-2xl text-sm leading-relaxed text-[#bfeff5]">
+          Land groups of <b>5 or more</b> matching symbols that touch side to side. The group is paid and vanishes, and new symbols tumble in from above. Keep winning and the cascade keeps going. Each cascade in a spin raises the multiplier: x1, x2, x3 and up to x10.
+        </p>
 
         <h3 className="mb-2 mt-5 text-sm tracking-[0.14em] text-[#7fc3cf]">PAYTABLE · MULTIPLES OF YOUR BET BY GROUP SIZE</h3>
         <div className="mb-2 hidden grid-cols-[1fr_repeat(5,64px)] gap-2 px-2 text-center text-xs text-[#7fc3cf] sm:grid">

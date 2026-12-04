@@ -157,7 +157,9 @@ export function NeonOverdrive() {
     if (!el) return;
     const measure = () => {
       const r = el.getBoundingClientRect();
-      const cs = Math.max(40, Math.min(210, Math.floor(Math.min(r.width / 5.45, r.height / 5.2))));
+      const usableW = Math.max(200, r.width - 16);
+      const usableH = Math.max(200, r.height - 12);
+      const cs = Math.max(40, Math.min(210, Math.floor(Math.min(usableW / 5.45, usableH / 5.2))));
       setDims((d) => (d.cs === cs && d.w === Math.round(r.width) && d.h === Math.round(r.height) ? d : { w: Math.round(r.width), h: Math.round(r.height), cs }));
     };
     measure();
@@ -716,7 +718,7 @@ export function NeonOverdrive() {
       onPointerDown={wakeAudio}
       onPointerMove={onPointerMove}
       className={cn("no-root fixed inset-0 z-50 flex select-none flex-col overflow-hidden bg-[#04010e]", od && "no-od", calm && "no-calm")}
-      style={{ ["--top" as string]: "clamp(46px,7.4dvh,64px)", ["--deck" as string]: "clamp(124px,23dvh,196px)", ["--sp" as string]: "clamp(72px,14.5dvh,120px)", ["--cs" as string]: `${cs}px` }}
+      style={{ ["--top" as string]: "calc(clamp(48px,7.2dvh,64px) + env(safe-area-inset-top,0px))", ["--deck" as string]: "clamp(124px,21dvh,190px)", ["--sp" as string]: "clamp(72px,min(18vw,13.5dvh),118px)", ["--cs" as string]: `${cs}px` }}
     >
       <style dangerouslySetInnerHTML={{ __html: NEON_CSS }} />
       <NeonDefs />
@@ -761,23 +763,23 @@ export function NeonOverdrive() {
                   <div className="no-sheen" />
                 </div>
                 {/* footer strip */}
-                <div className="flex items-center justify-between" style={{ height: cs * 0.26, paddingTop: cs * 0.06, fontSize: Math.max(8, cs * 0.1) }}>
+                <div className="flex items-center justify-between gap-2" style={{ minHeight: Math.max(18, cs * 0.28), paddingTop: cs * 0.06, fontSize: Math.max(9.5, cs * 0.105) }}>
                   {phase === "hold" ? (
                     <>
                       <div className="no-disp flex items-center gap-2 text-white/85">
                         RESPINS
                         <span className="flex gap-1">
                           {Array.from({ length: START_RESPINS }, (_, i) => (
-                            <span key={i} className="inline-block rounded-full" style={{ width: cs * 0.11, height: cs * 0.11, background: i < respins ? "var(--c1)" : "rgba(140,160,255,.2)", boxShadow: i < respins ? "0 0 10px var(--c1)" : "none" }} />
+                            <span key={i} className="inline-block rounded-full" style={{ width: Math.max(7, cs * 0.11), height: Math.max(7, cs * 0.11), background: i < respins ? "var(--c1)" : "rgba(140,160,255,.2)", boxShadow: i < respins ? "0 0 10px var(--c1)" : "none" }} />
                           ))}
                         </span>
                       </div>
-                      <div className="no-disp" style={{ color: od ? "var(--c2)" : "#9fb0ff" }}>{od ? "OVERDRIVE ×2 ACTIVE" : `${OVERDRIVE_AT - Math.min(OVERDRIVE_AT, holdCount)} MORE FOR OVERDRIVE`}</div>
+                      <div className="no-disp text-right" style={{ color: od ? "var(--c2)" : "#9fb0ff" }}>{od ? "OVERDRIVE ×2 ACTIVE" : `${OVERDRIVE_AT - Math.min(OVERDRIVE_AT, holdCount)} MORE FOR OVERDRIVE`}</div>
                     </>
                   ) : (
                     <>
-                      <span className="no-disp text-[#8fa2ff]">12 PAYLINES · WINS PAY LEFT TO RIGHT</span>
-                      <span className="no-disp text-[#8fa2ff]">{HOLD_TRIGGER}+ CORES = HOLD &amp; RESPIN</span>
+                      <span className="no-disp truncate text-[#8fa2ff]">12 PAYLINES<span className="hidden min-[440px]:inline"> · LEFT TO RIGHT</span></span>
+                      <span className="no-disp shrink-0 text-[#8fa2ff]">{HOLD_TRIGGER}+ CORES = HOLD</span>
                     </>
                   )}
                 </div>

@@ -41,7 +41,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             exit={{ opacity: 0, y: 12, scale: 0.98 }}
             transition={{ duration: 0.2, ease: "easeOut" }}
             className={cn(
-              "relative flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl",
+              "relative flex max-h-[90dvh] w-full flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl",
               size === "sm" && "sm:max-w-md",
               size === "md" && "sm:max-w-xl",
               size === "lg" && "sm:max-w-3xl",
@@ -49,16 +49,16 @@ export function Modal({ open, onClose, title, description, children, footer, siz
             )}
           >
             <div className="flex items-start justify-between gap-4 border-b border-white/[0.07] px-5 py-4">
-              <div>
-                <h2 className="sv-display text-xl font-semibold text-white">{title}</h2>
+              <div className="min-w-0">
+                <h2 className="sv-display text-lg font-semibold text-white sm:text-xl">{title}</h2>
                 {description && <p className="mt-0.5 text-sm text-obsidian-200">{description}</p>}
               </div>
-              <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-obsidian-200 transition hover:bg-white/10 hover:text-white">
+              <button onClick={onClose} aria-label="Close" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.04] text-obsidian-200 transition hover:bg-white/10 hover:text-white active:scale-95">
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="overflow-y-auto px-5 py-5">{children}</div>
-            {footer && <div className="flex flex-col-reverse gap-2 border-t border-white/[0.07] bg-black/20 px-5 py-3.5 sm:flex-row sm:justify-end">{footer}</div>}
+            <div className="overflow-y-auto px-5 py-4 sm:py-5">{children}</div>
+            {footer && <div className="flex flex-col-reverse gap-2 border-t border-white/[0.07] bg-black/25 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">{footer}</div>}
           </motion.div>
         </motion.div>
       )}

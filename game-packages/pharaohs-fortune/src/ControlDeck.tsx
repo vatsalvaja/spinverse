@@ -19,7 +19,7 @@ function StepButton({ label, onClick, disabled, children }: { label: string; onC
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="group relative flex h-[clamp(34px,6dvh,52px)] w-[clamp(34px,6dvh,52px)] items-center justify-center rounded-full bg-[conic-gradient(from_200deg,#fff1b8,#8a5a12,#e8bf55,#6b4310,#fff1b8)] shadow-[0_4px_10px_rgba(0,0,0,.7)] transition active:translate-y-[2px] active:shadow-[0_1px_3px_rgba(0,0,0,.7)] disabled:opacity-35"
+      className="group relative flex h-[clamp(38px,5.8dvh,50px)] w-[clamp(38px,5.8dvh,50px)] shrink-0 items-center justify-center rounded-full bg-[conic-gradient(from_200deg,#fff1b8,#8a5a12,#e8bf55,#6b4310,#fff1b8)] shadow-[0_4px_10px_rgba(0,0,0,.7)] transition active:translate-y-[2px] active:shadow-[0_1px_3px_rgba(0,0,0,.7)] disabled:opacity-35"
     >
       <span className="absolute inset-[3px] rounded-full bg-gradient-to-b from-[#3a2810] to-[#120a04] shadow-[inset_0_1px_1px_rgba(255,236,170,.5)] transition group-hover:from-[#4d3514] group-enabled:group-active:from-[#120a04]" />
       <span className="relative text-[#ffd46a] [filter:drop-shadow(0_0_4px_rgba(255,190,60,.8))]">{children}</span>
@@ -91,34 +91,34 @@ export interface ControlDeckProps {
 export function ControlDeck(p: ControlDeckProps) {
   const free = p.freeSpins > 0;
   return (
-    <div className="relative z-20 shrink-0" style={{ height: "var(--deck)" }}>
+    <div className="relative z-20 shrink-0" style={{ minHeight: "var(--deck)" }}>
       <div className="absolute inset-0 border-t-[3px] border-[#e8bf55] bg-[linear-gradient(180deg,#3a2810_0%,#1d1308_28%,#0d0804_100%)] shadow-[0_-24px_50px_rgba(0,0,0,.75),inset_0_2px_0_rgba(255,236,170,.5)]">
         <div className="pointer-events-none absolute inset-0 opacity-40 [background:repeating-linear-gradient(135deg,transparent_0_9px,rgba(0,0,0,.45)_9px_10px)]" aria-hidden />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[40%] bg-gradient-to-b from-white/[0.07] to-transparent" aria-hidden />
       </div>
 
-      <div className="relative mx-auto flex h-full max-w-[2200px] items-center gap-[clamp(10px,2vw,36px)] px-[clamp(10px,2.4vw,48px)] portrait:grid portrait:grid-cols-[auto_1fr] portrait:grid-rows-[auto_1fr] portrait:gap-x-3 portrait:gap-y-2 portrait:px-3 portrait:py-2">
+      <div className="relative mx-auto flex h-full max-w-[2200px] items-center gap-[clamp(10px,2vw,36px)] px-[clamp(10px,2.4vw,48px)] py-2 pb-[max(8px,env(safe-area-inset-bottom,0px))] portrait:grid portrait:max-w-[780px] portrait:grid-cols-[auto_minmax(0,1fr)] portrait:grid-rows-[auto_1fr] portrait:gap-x-3 portrait:gap-y-2 portrait:px-3">
         <div className="portrait:row-span-2">
           <SpinButton onClick={p.onSpin} disabled={p.spinDisabled} spinning={p.spinning} free={free} />
         </div>
 
-        <div className="flex items-center gap-[clamp(8px,1vw,18px)] rounded-[clamp(12px,2dvh,22px)] bg-black/35 p-[clamp(6px,1dvh,12px)] ring-1 ring-[#6b4310]/60">
+        <div className="flex min-w-0 items-center justify-between gap-[clamp(6px,1vw,18px)] rounded-[clamp(12px,2dvh,22px)] bg-black/35 p-[clamp(6px,1dvh,12px)] ring-1 ring-[#6b4310]/60">
           <StepButton label="Lower bet" onClick={() => p.onBet(-1)} disabled={p.betLocked || !p.canLower}><Minus className="h-[55%] w-[55%]" strokeWidth={3} /></StepButton>
-          <div className="w-[clamp(84px,11vw,190px)]">
+          <div className="min-w-0 flex-1 sm:w-[clamp(84px,11vw,190px)] sm:flex-none">
             <Led label={p.betLocked && free ? "BET (LOCKED)" : "BET PER SPIN"} value={formatPoints(p.bet)} big />
           </div>
           <StepButton label="Raise bet" onClick={() => p.onBet(1)} disabled={p.betLocked || !p.canRaise}><Plus className="h-[55%] w-[55%]" strokeWidth={3} /></StepButton>
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-[clamp(4px,.9dvh,10px)] portrait:col-start-2">
-          <div className="flex min-h-[clamp(18px,3.2dvh,30px)] items-center justify-center rounded-full bg-[#0a0604]/90 px-4 text-center shadow-[inset_0_1px_6px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,214,110,.3)]" role="status" aria-live="polite">
+          <div className="flex min-h-[clamp(20px,3.2dvh,30px)] items-center justify-center rounded-full bg-[#0a0604]/90 px-3 text-center shadow-[inset_0_1px_6px_rgba(0,0,0,.9),0_0_0_1px_rgba(255,214,110,.3)]" role="status" aria-live="polite">
             {p.lamp}
           </div>
-          <div className="flex gap-[clamp(6px,1vw,16px)]">
+          <div className="flex flex-wrap gap-[clamp(6px,1vw,16px)] sm:flex-nowrap">
             <Led label="DEMO POINTS" value={formatPoints(p.balance)} />
             {free ? <Led label="FREE SPINS LEFT" value={p.freeSpins} tone="teal" /> : <Led label={p.winLabel} value={p.win > 0 ? `+${formatPoints(p.win)}` : "0"} />}
             {p.broke && (
-              <button onClick={p.onReset} className="shrink-0 self-stretch rounded-[clamp(8px,1.4dvh,14px)] border border-[#e8bf55]/60 bg-[#e8bf55]/10 px-3 text-[11px] font-semibold text-[#ffe08a] transition hover:bg-[#e8bf55]/25">Reset demo points</button>
+              <button onClick={p.onReset} className="min-h-[38px] w-full shrink-0 self-stretch rounded-[clamp(8px,1.4dvh,14px)] border border-[#e8bf55]/60 bg-[#e8bf55]/15 px-3 text-[12px] font-semibold text-[#ffe08a] transition hover:bg-[#e8bf55]/25 active:scale-[.98] sm:w-auto">Reset demo points</button>
             )}
           </div>
         </div>

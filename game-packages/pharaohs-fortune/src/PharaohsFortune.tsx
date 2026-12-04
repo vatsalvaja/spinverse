@@ -552,7 +552,7 @@ export function PharaohsFortune() {
 
         <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center" style={{ paddingBlock: "var(--vpad)" }}>
           {free && (
-            <motion.p initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="absolute left-1/2 top-0 z-20 -translate-x-1/2 whitespace-nowrap rounded-full border border-[#7ff5e6]/45 bg-[#062a2a]/85 px-4 py-1 text-[clamp(10px,1.6dvh,13px)] font-semibold text-[#9ffcf0] backdrop-blur">
+            <motion.p initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} className="absolute left-1/2 top-0 z-20 max-w-[94vw] -translate-x-1/2 truncate rounded-full border border-[#7ff5e6]/45 bg-[#062a2a]/85 px-4 py-1 text-[clamp(10px,1.6dvh,13px)] font-semibold text-[#9ffcf0] backdrop-blur">
               Free spins · {freeSpins} left · bonus so far +{formatPoints(bonusTotal.current)}
             </motion.p>
           )}
@@ -569,9 +569,9 @@ export function PharaohsFortune() {
                 <PaylineOverlay active={active} />
                 <AnimatePresence>
                   {tease && (
-                    <motion.div key="tease" initial={{ opacity: 0, scale: 0.8, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="pointer-events-none absolute inset-x-0 top-[5%] z-10 flex justify-center">
-                      <span className="flex items-center gap-2 rounded-full border border-[#7ff5e6]/50 bg-black/85 py-1.5 pl-2 pr-4 text-[clamp(11px,2.4cqw,18px)] font-semibold text-[#9ffcf0] shadow-[0_0_30px_rgba(60,230,210,.45)] backdrop-blur">
-                        <SymbolArt id="scarab" className="h-[1.9em] w-[1.9em]" /> Two scarabs. One more opens the chamber.
+                    <motion.div key="tease" initial={{ opacity: 0, scale: 0.8, y: -10 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="pointer-events-none absolute inset-x-0 top-[5%] z-10 flex justify-center px-2">
+                      <span className="flex max-w-[92%] items-center justify-center gap-2 rounded-full border border-[#7ff5e6]/50 bg-black/85 py-1.5 pl-2 pr-4 text-center text-[clamp(11px,2.5vw,17px)] font-semibold text-[#9ffcf0] shadow-[0_0_30px_rgba(60,230,210,.45)] backdrop-blur">
+                        <SymbolArt id="scarab" className="h-[1.9em] w-[1.9em] shrink-0" /> Two scarabs. One more opens the chamber.
                       </span>
                     </motion.div>
                   )}

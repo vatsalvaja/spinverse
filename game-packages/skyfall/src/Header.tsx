@@ -1,7 +1,7 @@
 "use client";
 
-import { ArrowLeft, Music, Music2, Volume2, VolumeX } from "lucide-react";
-import { AccountMenu, LobbyLink } from "@spinverse/game-sdk";
+import { ArrowLeft, BookOpen, Heart, Music, Music2, Volume2, VolumeX } from "lucide-react";
+import { AccountMenu, LobbyLink, cn } from "@spinverse/game-sdk";
 
 const money = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -30,9 +30,12 @@ export function SkyfallLogo({ className }: { className?: string }) {
 
 interface Props {
   balance: number;
+  favorite: boolean;
   musicOn: boolean;
   soundOn: boolean;
   audioRunning: boolean;
+  onFavorite: () => void;
+  onRules: () => void;
   onMusic: () => void;
   onSound: () => void;
   onEnableAudio: () => void;
@@ -40,37 +43,48 @@ interface Props {
   onReset: () => void;
 }
 
-export function Header({ balance, musicOn, soundOn, audioRunning, onMusic, onSound, onEnableAudio, canReset, onReset }: Props) {
+export function Header({ balance, favorite, musicOn, soundOn, audioRunning, onFavorite, onRules, onMusic, onSound, onEnableAudio, canReset, onReset }: Props) {
   const needsEnable = !audioRunning && (musicOn || soundOn);
   return (
     <header className="sf-head">
-      <LobbyLink className="sf-back" aria-label="Back to lobby">
-        <ArrowLeft className="h-4 w-4" />
-        <span className="hidden sm:inline">Back to Lobby</span>
-      </LobbyLink>
+      <div className="sf-head-l">
+        <LobbyLink className="sf-back" aria-label="Back to lobby">
+          <ArrowLeft className="h-4 w-4 shrink-0" />
+          <span className="hidden lg:inline">Back to Lobby</span>
+        </LobbyLink>
 
-      <div className="flex min-w-0 items-center gap-2.5">
-        <SkyfallLogo className="h-8 w-8 shrink-0" />
-        <span className="sf-display truncate text-[15px] font-bold tracking-[0.24em] text-white">SKYFALL</span>
-        <span className="hidden rounded-full bg-[rgba(230,193,112,.12)] px-2.5 py-1 text-[11px] font-semibold text-[#e6c170] shadow-[inset_0_0_0_1px_rgba(230,193,112,.35)] md:inline">Demo</span>
+        <div className="flex min-w-0 items-center gap-2">
+          <SkyfallLogo className="h-8 w-8 shrink-0" />
+          <span className="sf-display truncate text-[15px] font-bold tracking-[0.2em] text-white sm:tracking-[0.24em]">SKYFALL</span>
+          <span className="hidden rounded-full bg-[rgba(230,193,112,.12)] px-2.5 py-1 text-[11px] font-semibold text-[#e6c170] shadow-[inset_0_0_0_1px_rgba(230,193,112,.35)] lg:inline">Demo</span>
+        </div>
       </div>
 
-      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+      <div className="sf-head-bal">
         {needsEnable && (
           <button type="button" className="sf-pill" onClick={onEnableAudio}>
-            <Volume2 className="h-3.5 w-3.5" /> <span className="hidden sm:inline">Enable sound</span>
+            <Volume2 className="h-3.5 w-3.5 shrink-0" /> <span className="hidden sm:inline">Enable sound</span>
             <span className="sm:hidden">Sound</span>
           </button>
         )}
         {canReset && (
-          <button type="button" className="sf-back" onClick={onReset}>
+          <button type="button" className="sf-back !px-3" onClick={onReset}>
             Reset credits
           </button>
         )}
         <div className="sf-bal" aria-label={`Demo credits ${money(balance)}`}>
-          <span className="sf-coin" aria-hidden />
+          <span className="sf-coin shrink-0" aria-hidden />
           <span className="sf-num text-[14px] font-bold tabular-nums text-[#f6e3ae]">{money(balance)}</span>
         </div>
+      </div>
+
+      <div className="sf-head-r">
+        <button type="button" className="sf-icon" aria-pressed={favorite} aria-label={favorite ? "Remove from favorites" : "Add to favorites"} title={favorite ? "Favorited" : "Favorite"} onClick={onFavorite}>
+          <Heart className={cn("h-[17px] w-[17px]", favorite && "fill-rose-400 text-rose-400")} />
+        </button>
+        <button type="button" className="sf-icon" aria-label="Game rules" title="How to play" onClick={onRules}>
+          <BookOpen className="h-[17px] w-[17px]" />
+        </button>
         <button type="button" className="sf-icon" aria-pressed={musicOn} aria-label={musicOn ? "Turn music off" : "Turn music on"} title="Music" onClick={onMusic}>
           {musicOn ? <Music2 className="h-[17px] w-[17px]" /> : <Music className="h-[17px] w-[17px]" />}
         </button>

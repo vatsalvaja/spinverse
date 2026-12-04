@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, BookOpen, Music2, Repeat2, Trash2, Undo2, Volume2, VolumeX } from "lucide-react";
-import { LobbyLink, Modal, useGameHost, useReduceMotion } from "@spinverse/game-sdk";
+import { ArrowLeft, BookOpen, Heart, Music2, Repeat2, Trash2, Undo2, Volume2, VolumeX } from "lucide-react";
+import { LobbyLink, Modal, cn, useGameHost, useReduceMotion } from "@spinverse/game-sdk";
 import { RouletteAudio } from "./audio";
 import { Board } from "./Board";
 import { Chip, compact } from "./Chip";
@@ -313,7 +313,7 @@ export function Roulette() {
             </div>
           </div>
 
-          <div className="rl-head-r">
+          <div className="rl-head-bal">
             {needsEnable && (
               <button type="button" className="rl-pill" onClick={wake}>
                 <Volume2 className="h-3.5 w-3.5" /> Enable sound
@@ -331,13 +331,19 @@ export function Roulette() {
                 <b className="rl-numfont">{money(snap.balance)}</b>
               </span>
             </div>
+          </div>
+
+          <div className="rl-head-r">
+            <button type="button" className="rl-icon" aria-pressed={host.favorite} aria-label={host.favorite ? "Remove from favorites" : "Add to favorites"} title={host.favorite ? "Favorited" : "Favorite"} onClick={() => host.toggleFavorite()}>
+              <Heart className={cn("h-[18px] w-[18px]", host.favorite && "fill-rose-400 text-rose-400")} />
+            </button>
             <button type="button" className="rl-icon" aria-pressed={soundOn} aria-label={soundOn ? "Turn sound effects off" : "Turn sound effects on"} title="Sound effects" onClick={toggleSound}>
               {soundOn ? <Volume2 className="h-[18px] w-[18px]" /> : <VolumeX className="h-[18px] w-[18px]" />}
             </button>
             <button type="button" className="rl-icon" aria-pressed={musicOn} aria-label={musicOn ? "Turn music off" : "Turn music on"} title="Music" onClick={toggleMusic}>
               <Music2 className="h-[18px] w-[18px]" />
             </button>
-            <button type="button" className="rl-btn" onClick={() => setRules(true)} aria-haspopup="dialog">
+            <button type="button" className="rl-btn" onClick={() => setRules(true)} aria-haspopup="dialog" aria-label="Game rules and payouts" title="Rules">
               <BookOpen className="h-4 w-4" />
               <span>Rules</span>
             </button>

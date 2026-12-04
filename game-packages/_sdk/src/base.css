@@ -20,6 +20,10 @@
 
 :root {
   color-scheme: dark;
+  --sv-sat: env(safe-area-inset-top, 0px);
+  --sv-sab: env(safe-area-inset-bottom, 0px);
+  --sv-sal: env(safe-area-inset-left, 0px);
+  --sv-sar: env(safe-area-inset-right, 0px);
 }
 
 html {
@@ -29,6 +33,13 @@ html {
 body {
   @apply bg-obsidian-950 font-sans text-obsidian-100 antialiased;
   overflow-x: hidden;
+}
+
+button,
+a,
+[role="button"] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 ::selection {
