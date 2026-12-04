@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Eye, Pencil, Plus, Power, RotateCcw, Trash2 } from "lucide-react";
+import { Eye, FileUp, Pencil, Plus, Power, RotateCcw, Trash2 } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { AButton, ALinkButton, ASelect, Card, EmptyState, ListingCard, ListingField, PageHeader, ResponsiveDataView, SearchInput, StatCard, Th, ViewModeToggle, type ListingViewMode } from "@/components/admin/ui";
 import { ConfirmModal } from "@/components/admin/UserDialogs";
@@ -81,6 +81,9 @@ export default function ClientsPage() {
             <span className="rounded-lg bg-white px-3 py-2 text-[13px] text-slate-600 shadow-panel ring-1 ring-slate-200">
               Available <b className="font-semibold tabular-nums text-slate-900">{coins(me.balance)}</b> coins
             </span>
+            <ALinkButton href="/master/clients/bulk-import" variant="secondary">
+              <FileUp className="h-4 w-4" /> Bulk create clients
+            </ALinkButton>
             <AButton variant="primary" onClick={() => setForm({ open: true, account: null })}><Plus className="h-4 w-4" /> Add new client</AButton>
           </>
         }
