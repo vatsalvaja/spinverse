@@ -37,6 +37,20 @@ export interface FxHandle {
 const MAX = 900;
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 
+/** Offscreen cached sprites to eliminate per-particle radial/linear gradient allocation every frame. */
+const spriteCache = new Map<string, HTMLCanvasElement>();
+function getSprite(key: string, size: number, paint: (ctx: CanvasRenderingContext2D, c: number) => void): HTMLCanvasElement {
+  const existing = spriteCache.get(key);
+  if (existing) return existing;
+  const cv = document.createElement("canvas");
+  cv.width = size;
+  cv.height = size;
+  const ctx = cv.getContext("2d");
+  if (ctx) paint(ctx, size / 2);
+  spriteCache.set(key, cv);
+  return cv;
+}
+
 /** One full-screen canvas for every celebration and pop. It only runs while there is something to draw. */
 export const Fx = forwardRef<FxHandle, { calm?: boolean }>(function Fx({ calm }, ref) {
   const cv = useRef<HTMLCanvasElement>(null);
@@ -213,85 +227,107 @@ export const Fx = forwardRef<FxHandle, { calm?: boolean }>(function Fx({ calm },
 });
 
 function draw(ctx: CanvasRenderingContext2D, p: P, a: number) {
-  ctx.save();
-  ctx.translate(p.x, p.y);
   ctx.globalAlpha = a;
   switch (p.kind) {
     case "bubble": {
-      const g = ctx.createRadialGradient(-p.r * 0.35, -p.r * 0.4, p.r * 0.1, 0, 0, p.r);
-      g.addColorStop(0, "rgba(255,255,255,.55)");
-      g.addColorStop(0.6, "rgba(160,245,255,.12)");
-      g.addColorStop(1, "rgba(120,230,255,.32)");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0, 6.283);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(220,255,255,.7)";
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      ctx.fillStyle = "rgba(255,255,255,.9)";
-      ctx.beginPath();
-      ctx.arc(-p.r * 0.38, -p.r * 0.4, Math.max(1, p.r * 0.2), 0, 6.283);
-      ctx.fill();
+      const sp = getSprite("bubble", 48, (c, m) => {
+        const r = 20;
+        const g = c.createRadialGradient(m - r * 0.35, m - r * 0.4, r * 0.1, m, m, r);
+        g.addColorStop(0, "rgba(255,255,255,.55)");
+        g.addColorStop(0.6, "rgba(160,245,255,.12)");
+        g.addColorStop(1, "rgba(120,230,255,.32)");
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(m, m, r, 0, 6.283);
+        c.fill();
+        c.strokeStyle = "rgba(220,255,255,.7)";
+        c.lineWidth = 1.5;
+        c.stroke();
+        c.fillStyle = "rgba(255,255,255,.9)";
+        c.beginPath();
+        c.arc(m - r * 0.38, m - r * 0.4, r * 0.2, 0, 6.283);
+        c.fill();
+      });
+      const d = p.r * (48 / 20);
+      ctx.drawImage(sp, p.x - d / 2, p.y - d / 2, d, d);
       break;
     }
     case "pearl": {
-      const g = ctx.createRadialGradient(-p.r * 0.35, -p.r * 0.35, p.r * 0.1, 0, 0, p.r);
-      g.addColorStop(0, "#ffffff");
-      g.addColorStop(0.5, "#f6e4f2");
-      g.addColorStop(1, "#a9b6dc");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0, 6.283);
-      ctx.fill();
+      const sp = getSprite("pearl", 40, (c, m) => {
+        const r = 18;
+        const g = c.createRadialGradient(m - r * 0.35, m - r * 0.35, r * 0.1, m, m, r);
+        g.addColorStop(0, "#ffffff");
+        g.addColorStop(0.5, "#f6e4f2");
+        g.addColorStop(1, "#a9b6dc");
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(m, m, r, 0, 6.283);
+        c.fill();
+      });
+      const d = p.r * (40 / 18);
+      ctx.drawImage(sp, p.x - d / 2, p.y - d / 2, d, d);
       break;
     }
     case "coin": {
+      const sp = getSprite("coin", 40, (c, m) => {
+        const r = 17;
+        const g = c.createLinearGradient(m - r, m - r, m + r, m + r);
+        g.addColorStop(0, "#fff6c2");
+        g.addColorStop(0.5, "#f1c14f");
+        g.addColorStop(1, "#a8701a");
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(m, m, r, 0, 6.283);
+        c.fill();
+        c.strokeStyle = "#7a4a08";
+        c.lineWidth = 1.8;
+        c.stroke();
+        c.strokeStyle = "rgba(255,255,255,.6)";
+        c.beginPath();
+        c.arc(m, m, r * 0.62, 0.4, 2.6);
+        c.stroke();
+      });
+      const d = p.r * (40 / 17);
+      ctx.save();
+      ctx.translate(p.x, p.y);
       ctx.rotate(0.3);
       ctx.scale(Math.max(0.12, Math.abs(Math.cos(p.rot))), 1);
-      const g = ctx.createLinearGradient(-p.r, -p.r, p.r, p.r);
-      g.addColorStop(0, "#fff6c2");
-      g.addColorStop(0.5, "#f1c14f");
-      g.addColorStop(1, "#a8701a");
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r, 0, 6.283);
-      ctx.fill();
-      ctx.strokeStyle = "#7a4a08";
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-      ctx.strokeStyle = "rgba(255,255,255,.6)";
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r * 0.62, 0.4, 2.6);
-      ctx.stroke();
+      ctx.drawImage(sp, -d / 2, -d / 2, d, d);
+      ctx.restore();
       break;
     }
     case "shard": {
+      ctx.save();
+      ctx.translate(p.x, p.y);
       ctx.rotate(p.rot);
-      const g = ctx.createLinearGradient(-p.r, -p.r, p.r, p.r);
-      g.addColorStop(0, "rgba(230,255,255,.95)");
-      g.addColorStop(1, "rgba(60,200,230,.6)");
-      ctx.fillStyle = g;
+      ctx.fillStyle = "rgba(180,245,255,.85)";
       ctx.beginPath();
       ctx.moveTo(0, -p.r * 1.3);
       ctx.lineTo(p.r * 0.8, p.r * 0.7);
       ctx.lineTo(-p.r * 0.7, p.r * 0.5);
       ctx.closePath();
       ctx.fill();
+      ctx.restore();
       break;
     }
     case "spark": {
+      const hBucket = Math.round(p.hue / 15) * 15;
+      const sp = getSprite(`spark-${hBucket}`, 32, (c, m) => {
+        const g = c.createRadialGradient(m, m, 0, m, m, m);
+        g.addColorStop(0, `hsla(${hBucket},100%,88%,1)`);
+        g.addColorStop(0.4, `hsla(${hBucket},100%,62%,.5)`);
+        g.addColorStop(1, `hsla(${hBucket},100%,50%,0)`);
+        c.fillStyle = g;
+        c.beginPath();
+        c.arc(m, m, m, 0, 6.283);
+        c.fill();
+      });
+      const d = p.r * 6;
       ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createRadialGradient(0, 0, 0, 0, 0, p.r * 3);
-      g.addColorStop(0, `hsla(${p.hue},100%,88%,1)`);
-      g.addColorStop(0.4, `hsla(${p.hue},100%,62%,.5)`);
-      g.addColorStop(1, `hsla(${p.hue},100%,50%,0)`);
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(0, 0, p.r * 3, 0, 6.283);
-      ctx.fill();
+      ctx.drawImage(sp, p.x - d / 2, p.y - d / 2, d, d);
+      ctx.globalCompositeOperation = "source-over";
       break;
     }
   }
-  ctx.restore();
+  ctx.globalAlpha = 1;
 }

@@ -58,9 +58,9 @@ export const NEON_CSS = `
 @keyframes no-cg{0%,100%{opacity:.18}50%{opacity:.4}}
 
 /* ------------------------------------------------------------------ cells */
-.no-cell{position:relative;width:var(--cs);height:var(--cs);flex:none;--sc:#6aa8ff}
-.no-tile{position:absolute;inset:4.5%;border-radius:16%;background:radial-gradient(120% 90% at 30% 10%,rgba(120,110,255,.16),transparent 60%),linear-gradient(165deg,rgba(34,26,86,.82),rgba(8,6,30,.94));box-shadow:inset 0 0 0 1px rgba(130,150,255,.2),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -12px 24px rgba(0,0,0,.45);transition:box-shadow .3s}
-.no-under{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(closest-side,var(--sc),transparent);opacity:.3;filter:blur(calc(var(--cs)*.08));transition:opacity .3s}
+.no-cell{position:relative;width:var(--cs);height:var(--cs);flex:none;--sc:#6aa8ff;contain:layout style}
+.no-tile{position:absolute;inset:4.5%;border-radius:16%;background:radial-gradient(120% 90% at 30% 10%,rgba(120,110,255,.16),transparent 60%),linear-gradient(165deg,rgba(34,26,86,.82),rgba(8,6,30,.94));box-shadow:inset 0 0 0 1px rgba(130,150,255,.2),inset 0 1px 0 rgba(255,255,255,.1),inset 0 -12px 24px rgba(0,0,0,.45)}
+.no-under{position:absolute;inset:6%;border-radius:50%;background:radial-gradient(closest-side,var(--sc),color-mix(in srgb,var(--sc) 28%,transparent) 55%,transparent 100%);opacity:.34;transition:opacity .3s}
 .no-sym{position:absolute;inset:7%;transition:filter .35s,opacity .35s,transform .35s}
 .no-sym svg{width:100%;height:100%;display:block;overflow:visible}
 .no-st-dim .no-sym{opacity:.3;filter:saturate(.25) brightness(.65);transform:scale(.92)}
@@ -121,10 +121,12 @@ repeating-linear-gradient(180deg,transparent 0 5%,var(--c3) 5.2% 5.7%,transparen
 @keyframes no-rspulse{from{opacity:.3}to{opacity:1}}
 
 /* ------------------------------------------------------------------ reels */
-.no-reel{position:relative;width:var(--cs);height:calc(var(--cs)*4)}
-.no-reel.spin{overflow:hidden}
-.no-strip{position:absolute;left:0;top:0;width:100%;will-change:transform}
-.no-reel.spin .no-strip{filter:blur(1.3px) brightness(1.15)}
+.no-reel{position:relative;width:var(--cs);height:calc(var(--cs)*4);contain:layout style}
+.no-reel.spin{overflow:hidden;contain:strict}
+.no-strip{position:absolute;left:0;top:0;width:100%;will-change:transform;transform:translateZ(0)}
+.no-reel.spin .no-strip{opacity:.96}
+/* Pause internal symbol CSS animations while a reel is flying so the Web Animation runs 100% on the GPU compositor */
+.no-reel.spin .no-bob,.no-reel.spin .no-floor,.no-reel.spin .no-blink,.no-reel.spin .no-fluid,.no-reel.spin .no-wave,.no-reel.spin .no-bub,.no-reel.spin .no-trace,.no-reel.spin .no-qpulse,.no-reel.spin .no-shard,.no-reel.spin .no-glint,.no-reel.spin .no-spin,.no-reel.spin .no-scan,.no-reel.spin .no-rotor,.no-reel.spin .no-beam,.no-reel.spin .no-eye,.no-reel.spin .no-pupil,.no-reel.spin .no-rot,.no-reel.spin .no-rotr,.no-reel.spin .no-swirl,.no-reel.spin .no-arc,.no-reel.spin .no-core,.no-reel.spin .no-core-glow{animation-play-state:paused}
 .no-reel.spin::after{content:"";position:absolute;inset:0;z-index:6;pointer-events:none;background:repeating-linear-gradient(180deg,transparent 0 14%,rgba(53,232,255,.1) 14.4% 15.4%,transparent 15.8% 30%);background-size:100% 200%;animation:no-streak .3s linear infinite}
 @keyframes no-streak{from{background-position:0 0}to{background-position:0 100%}}
 .no-reel.antic::before{content:"";position:absolute;inset:-6%;z-index:7;pointer-events:none;border-radius:12px;box-shadow:0 0 calc(var(--cs)*.5) var(--c3),inset 0 0 calc(var(--cs)*.4) var(--c3);animation:no-antic .35s ease-in-out infinite alternate}
@@ -140,9 +142,10 @@ repeating-linear-gradient(180deg,transparent 0 5%,var(--c3) 5.2% 5.7%,transparen
 .no-rim i{position:absolute;left:-40%;top:50%;width:180%;aspect-ratio:1;margin-top:-90%;background:conic-gradient(from 0deg,var(--c1),transparent 12%,var(--c2) 28%,transparent 40%,var(--c3) 56%,transparent 68%,var(--c1) 84%,transparent 96%,var(--c1));animation:no-spin 7s linear infinite;opacity:.9}
 .no-machine[data-glow="win"] .no-rim i{animation-duration:2.4s}
 .no-machine[data-glow="bonus"] .no-rim i{animation-duration:1.4s}
-.no-body{position:absolute;inset:0;border-radius:calc(var(--cs)*.34);background:linear-gradient(160deg,#1b1458 0%,#0b0828 42%,#150a40 100%);box-shadow:0 0 calc(var(--cs)*.9) rgba(0,0,0,.7),0 calc(var(--cs)*.5) calc(var(--cs)*1.4) color-mix(in srgb,var(--c2) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 calc(var(--cs)*.5) color-mix(in srgb,var(--c1) 22%,transparent);transition:box-shadow .6s}
-.no-machine[data-glow="win"] .no-body{box-shadow:0 0 calc(var(--cs)*1.1) color-mix(in srgb,var(--c1) 55%,transparent),inset 0 0 calc(var(--cs)*.7) color-mix(in srgb,var(--c1) 35%,transparent)}
-.no-machine[data-glow="bonus"] .no-body{box-shadow:0 0 calc(var(--cs)*1.4) color-mix(in srgb,var(--c3) 60%,transparent),inset 0 0 calc(var(--cs)*.8) color-mix(in srgb,var(--c3) 38%,transparent)}
+.no-body{position:absolute;inset:0;border-radius:calc(var(--cs)*.34);background:linear-gradient(160deg,#1b1458 0%,#0b0828 42%,#150a40 100%);box-shadow:0 0 calc(var(--cs)*.9) rgba(0,0,0,.7),0 calc(var(--cs)*.5) calc(var(--cs)*1.4) color-mix(in srgb,var(--c2) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.18),inset 0 0 calc(var(--cs)*.5) color-mix(in srgb,var(--c1) 22%,transparent)}
+.no-body::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .5s ease;box-shadow:0 0 calc(var(--cs)*1.1) color-mix(in srgb,var(--c1) 55%,transparent),inset 0 0 calc(var(--cs)*.7) color-mix(in srgb,var(--c1) 35%,transparent)}
+.no-machine[data-glow="win"] .no-body::after{opacity:1}
+.no-machine[data-glow="bonus"] .no-body::after{opacity:1;box-shadow:0 0 calc(var(--cs)*1.4) color-mix(in srgb,var(--c3) 60%,transparent),inset 0 0 calc(var(--cs)*.8) color-mix(in srgb,var(--c3) 38%,transparent)}
 .no-window{position:relative;border-radius:calc(var(--cs)*.2);background:radial-gradient(90% 70% at 50% 0%,rgba(80,70,200,.18),transparent 70%),#04030f;box-shadow:inset 0 0 calc(var(--cs)*.5) #000,0 0 0 2px rgba(150,170,255,.28),0 0 0 4px rgba(4,3,15,.8)}
 .no-sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;overflow:hidden;z-index:9}
 .no-sheen::before{content:"";position:absolute;inset:-10% 0;width:40%;background:linear-gradient(105deg,transparent,rgba(255,255,255,.08) 50%,transparent);transform:translateX(-120%) skewX(-14deg);animation:no-sheen 8s ease-in-out infinite}
@@ -168,13 +171,13 @@ repeating-linear-gradient(180deg,transparent 0 5%,var(--c3) 5.2% 5.7%,transparen
 .no-side{animation:no-side 26s ease-in-out infinite alternate;will-change:transform}
 @keyframes no-side{from{transform:scale(1.02)}to{transform:scale(1.1)}}
 .no-floor3d{position:absolute;left:-30%;right:-30%;bottom:0;height:46%;perspective:420px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,transparent,#000 40%);mask-image:linear-gradient(180deg,transparent,#000 40%)}
-.no-grid{position:absolute;left:0;right:0;bottom:-30%;height:150%;transform:rotateX(68deg);transform-origin:50% 100%;background:
+.no-grid{position:absolute;left:0;right:0;bottom:-30%;height:190%;transform:rotateX(68deg);transform-origin:50% 100%;will-change:transform;background:
 linear-gradient(90deg,color-mix(in srgb,var(--c1) 60%,transparent) 1.5px,transparent 1.5px) 0 0/64px 64px,
 linear-gradient(180deg,color-mix(in srgb,var(--c3) 55%,transparent) 1.5px,transparent 1.5px) 0 0/64px 64px;animation:no-gridmove 2.6s linear infinite}
-@keyframes no-gridmove{to{background-position:0 0,0 64px}}
+@keyframes no-gridmove{from{transform:rotateX(68deg) translate3d(0,0,0)}to{transform:rotateX(68deg) translate3d(0,64px,0)}}
 .no-od .no-grid{animation-duration:.9s}
 .no-bars{position:absolute;inset:0;overflow:hidden;mix-blend-mode:screen;pointer-events:none}
-.no-bar{position:absolute;top:-10%;bottom:-10%;width:9%;background:linear-gradient(180deg,transparent,var(--bc),transparent);opacity:.18;filter:blur(6px);transform:skewX(-14deg);animation:no-bar 11s ease-in-out infinite alternate}
+.no-bar{position:absolute;top:-10%;bottom:-10%;width:11%;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--bc) 32%,transparent) 50%,transparent);opacity:.48;will-change:transform;animation:no-bar 11s ease-in-out infinite alternate}
 @keyframes no-bar{from{transform:translateX(-40vw) skewX(-14deg)}to{transform:translateX(40vw) skewX(-14deg)}}
 .no-rings{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}
 .no-ring{position:absolute;left:0;top:0;width:min(120vh,120vw);aspect-ratio:1;margin:calc(min(120vh,120vw)/-2);border-radius:50%;border:2px solid var(--c1);box-shadow:0 0 30px var(--c1),inset 0 0 40px color-mix(in srgb,var(--c1) 40%,transparent);opacity:0;animation:no-ringpulse 6s ease-out infinite}
@@ -198,7 +201,7 @@ linear-gradient(180deg,color-mix(in srgb,var(--c3) 55%,transparent) 1.5px,transp
 @keyframes no-flk{0%,92%,96%{opacity:1}93%{opacity:.4}95%{opacity:.8}97%{opacity:.5}}
 
 /* ------------------------------------------------------------- controls */
-.no-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid color-mix(in srgb,var(--c1) 55%,transparent);background:linear-gradient(180deg,rgba(40,34,110,.8),rgba(8,6,32,.9));color:#cfeaff;box-shadow:0 4px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2),0 0 14px color-mix(in srgb,var(--c1) 20%,transparent);backdrop-filter:blur(6px);transition:transform .12s,border-color .2s,box-shadow .2s,color .2s;cursor:pointer}
+.no-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;border:1px solid color-mix(in srgb,var(--c1) 55%,transparent);background:linear-gradient(180deg,rgba(40,34,110,.92),rgba(8,6,32,.96));color:#cfeaff;box-shadow:0 4px 14px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.2),0 0 14px color-mix(in srgb,var(--c1) 20%,transparent);transition:transform .12s,border-color .2s,box-shadow .2s,color .2s;cursor:pointer}
 .no-btn:hover:not(:disabled){border-color:var(--c1);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.6),0 0 22px color-mix(in srgb,var(--c1) 55%,transparent)}
 .no-btn:active:not(:disabled){transform:translateY(1px) scale(.95)}
 .no-btn:disabled{opacity:.4;cursor:not-allowed}

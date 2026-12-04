@@ -164,26 +164,27 @@ function Sweep({ clip, delay = 0 }: { clip: string; delay?: number }) {
 
 /* ----------------------------------------------------------------------------------------------- */
 
+const PEARL_RIDGES_TOP: ReactNode[] = [];
+const PEARL_RIDGES_LOW: ReactNode[] = [];
+for (let i = -5; i <= 5; i++) {
+  const a = (i * 15 * Math.PI) / 180;
+  PEARL_RIDGES_TOP.push(<path key={i} d={`M50 50 L${(50 + Math.sin(a) * 52).toFixed(1)} ${(50 - Math.cos(a) * 46).toFixed(1)}`} stroke="#5b2f6d" strokeOpacity=".28" strokeWidth="1.2" />);
+  PEARL_RIDGES_TOP.push(<path key={`h${i}`} d={`M50 50 L${(50 + Math.sin(a + 0.04) * 52).toFixed(1)} ${(50 - Math.cos(a + 0.04) * 46).toFixed(1)}`} stroke="#fff" strokeOpacity=".3" strokeWidth=".8" />);
+}
+for (let i = -4; i <= 4; i++) {
+  const a = (i * 15 * Math.PI) / 180;
+  PEARL_RIDGES_LOW.push(<path key={i} d={`M50 96 L${(50 + Math.sin(a) * 52).toFixed(1)} ${(96 - Math.cos(a) * 40).toFixed(1)}`} stroke="#3a1f66" strokeOpacity=".3" strokeWidth="1.3" />);
+  PEARL_RIDGES_LOW.push(<path key={`h${i}`} d={`M50 96 L${(50 + Math.sin(a + 0.045) * 52).toFixed(1)} ${(96 - Math.cos(a + 0.045) * 40).toFixed(1)}`} stroke="#fff" strokeOpacity=".28" strokeWidth=".8" />);
+}
+
 function Pearl() {
-  const ridgesTop: ReactNode[] = [];
-  const ridgesLow: ReactNode[] = [];
-  for (let i = -5; i <= 5; i++) {
-    const a = (i * 15 * Math.PI) / 180;
-    ridgesTop.push(<path key={i} d={`M50 50 L${(50 + Math.sin(a) * 52).toFixed(1)} ${(50 - Math.cos(a) * 46).toFixed(1)}`} stroke="#5b2f6d" strokeOpacity=".28" strokeWidth="1.2" />);
-    ridgesTop.push(<path key={`h${i}`} d={`M50 50 L${(50 + Math.sin(a + 0.04) * 52).toFixed(1)} ${(50 - Math.cos(a + 0.04) * 46).toFixed(1)}`} stroke="#fff" strokeOpacity=".3" strokeWidth=".8" />);
-  }
-  for (let i = -4; i <= 4; i++) {
-    const a = (i * 15 * Math.PI) / 180;
-    ridgesLow.push(<path key={i} d={`M50 96 L${(50 + Math.sin(a) * 52).toFixed(1)} ${(96 - Math.cos(a) * 40).toFixed(1)}`} stroke="#3a1f66" strokeOpacity=".3" strokeWidth="1.3" />);
-    ridgesLow.push(<path key={`h${i}`} d={`M50 96 L${(50 + Math.sin(a + 0.045) * 52).toFixed(1)} ${(96 - Math.cos(a + 0.045) * 40).toFixed(1)}`} stroke="#fff" strokeOpacity=".28" strokeWidth=".8" />);
-  }
   return (
     <>
       <Pool />
       <circle cx="50" cy="56" r="40" fill="url(#acg-glowPink)" className="ac-pulse" />
       <g className="ac-pearl-lid">
         <path d="M11 62 C5 36 24 12 50 12 C76 12 95 36 89 62 C80 50 66 44 50 44 C34 44 20 50 11 62Z" fill="url(#acg-shellOut)" />
-        <g clipPath="url(#acc-pearl-lid)">{ridgesTop}</g>
+        <g clipPath="url(#acc-pearl-lid)">{PEARL_RIDGES_TOP}</g>
         <path d="M18 60 C14 40 30 23 50 23 C70 23 86 40 82 60 C74 52 62 49 50 49 C38 49 26 52 18 60Z" fill="url(#acg-nacre)" opacity=".93" />
         <path d="M11 62 C5 36 24 12 50 12 C76 12 95 36 89 62" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" />
       </g>
@@ -196,7 +197,7 @@ function Pearl() {
         <circle cx="50" cy="59" r="16.5" fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth=".8" />
       </g>
       <path d="M8 60 C8 84 28 94 50 94 C72 94 92 84 92 60 C82 68 66 72 50 72 C34 72 18 68 8 60Z" fill="url(#acg-shellLow)" />
-      <g clipPath="url(#acc-pearl-low)">{ridgesLow}</g>
+      <g clipPath="url(#acc-pearl-low)">{PEARL_RIDGES_LOW}</g>
       <path d="M8 60 C18 68 34 72 50 72 C66 72 82 68 92 60" fill="none" stroke="#fff" strokeOpacity=".6" strokeWidth="1.4" />
       <Sweep clip="acc-pearl" delay={0.4} />
       <Star x={63} y={46} s={1.1} delay={0.2} />
@@ -285,23 +286,25 @@ function Crown() {
   );
 }
 
+const EYE_ARMS: ReactNode[] = Array.from({ length: 8 }, (_, i) => (
+  <g key={i} transform={`rotate(${i * 45} 50 50)`}>
+    <path d="M50 4 C59 8 61 15 54 20 C52 22 48 22 46 20 C39 15 41 8 50 4Z" fill="url(#acg-bezel)" stroke="#a78bb8" strokeOpacity=".5" strokeWidth=".8" />
+    <circle cx="50" cy="12" r="1.2" fill="#d6ff7a" opacity=".8" />
+    <circle cx="50" cy="16.6" r=".9" fill="#d6ff7a" opacity=".6" />
+  </g>
+));
+const EYE_IRIS_TICKS: ReactNode[] = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  return <path key={i} d={`M${(50 + Math.cos(a) * 7).toFixed(1)} ${(50 + Math.sin(a) * 7).toFixed(1)} L${(50 + Math.cos(a) * 16.5).toFixed(1)} ${(50 + Math.sin(a) * 16.5).toFixed(1)}`} />;
+});
+
 function Eye() {
-  const arms: ReactNode[] = [];
-  for (let i = 0; i < 8; i++) {
-    arms.push(
-      <g key={i} transform={`rotate(${i * 45} 50 50)`}>
-        <path d="M50 4 C59 8 61 15 54 20 C52 22 48 22 46 20 C39 15 41 8 50 4Z" fill="url(#acg-bezel)" stroke="#a78bb8" strokeOpacity=".5" strokeWidth=".8" />
-        <circle cx="50" cy="12" r="1.2" fill="#d6ff7a" opacity=".8" />
-        <circle cx="50" cy="16.6" r=".9" fill="#d6ff7a" opacity=".6" />
-      </g>,
-    );
-  }
   return (
     <>
       <Pool fill="url(#acg-glowGreen)" cy={95} />
       <circle cx="50" cy="50" r="48" fill="url(#acg-glowGreen)" className="ac-pulse" />
       <g className="ac-eye-body">
-        {arms}
+        {EYE_ARMS}
         <circle cx="50" cy="50" r="34" fill="url(#acg-bezel)" />
         <circle cx="50" cy="50" r="33" fill="none" stroke="url(#acg-gold)" strokeWidth="3.2" />
         <circle cx="50" cy="50" r="29" fill="none" stroke="#000" strokeOpacity=".5" strokeWidth="1.5" />
@@ -315,12 +318,7 @@ function Eye() {
         </g>
         <g className="ac-eye-iris">
           <circle cx="50" cy="50" r="17" fill="url(#acg-iris)" />
-          <g stroke="#3a0f05" strokeOpacity=".4" strokeWidth=".7">
-            {Array.from({ length: 16 }).map((_, i) => {
-              const a = (i / 16) * Math.PI * 2;
-              return <path key={i} d={`M${(50 + Math.cos(a) * 7).toFixed(1)} ${(50 + Math.sin(a) * 7).toFixed(1)} L${(50 + Math.cos(a) * 16.5).toFixed(1)} ${(50 + Math.sin(a) * 16.5).toFixed(1)}`} />;
-            })}
-          </g>
+          <g stroke="#3a0f05" strokeOpacity=".4" strokeWidth=".7">{EYE_IRIS_TICKS}</g>
           <ellipse className="ac-eye-pupil" cx="50" cy="50" rx="4.6" ry="14.5" fill="#050302" />
         </g>
         <ellipse cx="42" cy="41" rx="5.5" ry="3.4" transform="rotate(-35 42 41)" fill="url(#acg-hi)" />
@@ -440,16 +438,17 @@ function Crystal() {
   );
 }
 
-function ScaleGem() {
-  const scales: ReactNode[] = [];
-  for (let row = 0; row < 7; row++) {
-    for (let col = 0; col < 6; col++) {
-      const x = 14 + col * 14 + (row % 2) * 7;
-      const y = 16 + row * 11;
-      scales.push(<path key={`${row}-${col}`} d={`M${x} ${y} a7 7 0 0 0 14 0`} fill="none" stroke="#fff" strokeOpacity={0.32} strokeWidth="1.1" />);
-      scales.push(<path key={`s${row}-${col}`} d={`M${x + 1} ${y + 1.4} a6 6 0 0 0 12 0`} fill="none" stroke="#2a0e60" strokeOpacity={0.18} strokeWidth="1" />);
-    }
+const SCALE_LINES: ReactNode[] = [];
+for (let row = 0; row < 7; row++) {
+  for (let col = 0; col < 6; col++) {
+    const x = 14 + col * 14 + (row % 2) * 7;
+    const y = 16 + row * 11;
+    SCALE_LINES.push(<path key={`${row}-${col}`} d={`M${x} ${y} a7 7 0 0 0 14 0`} fill="none" stroke="#fff" strokeOpacity={0.32} strokeWidth="1.1" />);
+    SCALE_LINES.push(<path key={`s${row}-${col}`} d={`M${x + 1} ${y + 1.4} a6 6 0 0 0 12 0`} fill="none" stroke="#2a0e60" strokeOpacity={0.18} strokeWidth="1" />);
   }
+}
+
+function ScaleGem() {
   return (
     <>
       <Pool fill="url(#acg-glowViolet)" cy={95} />
@@ -457,7 +456,7 @@ function ScaleGem() {
       <g className="ac-scale-body">
         <path d="M50 8 C74 8 88 28 86 48 C84 70 64 90 50 94 C36 90 16 70 14 48 C12 28 26 8 50 8Z" fill="url(#acg-scaleA)" />
         <path className="ac-irid" d="M50 8 C74 8 88 28 86 48 C84 70 64 90 50 94 C36 90 16 70 14 48 C12 28 26 8 50 8Z" fill="url(#acg-scaleB)" />
-        <g clipPath="url(#acc-scale)">{scales}</g>
+        <g clipPath="url(#acc-scale)">{SCALE_LINES}</g>
         <ellipse cx="50" cy="40" rx="22" ry="26" fill="url(#acg-hi)" opacity=".35" />
         <path d="M50 8 C74 8 88 28 86 48 C84 70 64 90 50 94 C36 90 16 70 14 48 C12 28 26 8 50 8Z" fill="none" stroke="url(#acg-silver)" strokeWidth="2.8" />
         <path d="M50 12 C70 12 82 28 80 46" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.2" strokeLinecap="round" />
@@ -469,22 +468,21 @@ function ScaleGem() {
   );
 }
 
+const WILD_RAYS: ReactNode[] = Array.from({ length: 8 }, (_, i) => <path key={i} d="M50 44 L44 4 L56 4Z" fill="url(#acg-ray)" transform={`rotate(${i * 45} 50 44)`} />);
+const WILD_TEETH: ReactNode[] = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2;
+  return <circle key={i} cx={(50 + Math.cos(a) * 39).toFixed(1)} cy={(44 + Math.sin(a) * 39).toFixed(1)} r={i % 2 ? 1.5 : 2.4} fill="#fff1b0" />;
+});
+
 function Wild() {
-  const rays: ReactNode[] = [];
-  for (let i = 0; i < 8; i++) rays.push(<path key={i} d="M50 44 L44 4 L56 4Z" fill="url(#acg-ray)" transform={`rotate(${i * 45} 50 44)`} />);
-  const teeth: ReactNode[] = [];
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    teeth.push(<circle key={i} cx={(50 + Math.cos(a) * 39).toFixed(1)} cy={(44 + Math.sin(a) * 39).toFixed(1)} r={i % 2 ? 1.5 : 2.4} fill="#fff1b0" />);
-  }
   return (
     <>
       <Pool fill="url(#acg-glowAqua)" cy={96} rx={36} />
       <circle cx="50" cy="44" r="48" fill="url(#acg-glowAqua)" className="ac-pulse" />
-      <g className="ac-wild-rays">{rays}</g>
+      <g className="ac-wild-rays">{WILD_RAYS}</g>
       <g className="ac-wild-ring">
         <circle cx="50" cy="44" r="39" fill="none" stroke="url(#acg-gold)" strokeWidth="4.4" />
-        {teeth}
+        {WILD_TEETH}
       </g>
       <circle cx="50" cy="44" r="33" fill="#03233f" />
       <circle cx="50" cy="44" r="30" fill="url(#acg-orb)" />
@@ -513,14 +511,14 @@ function Wild() {
   );
 }
 
+const SCATTER_RAYS: ReactNode[] = Array.from({ length: 12 }, (_, i) => <path key={i} d="M50 50 L46 2 L54 2Z" fill="url(#acg-ray)" transform={`rotate(${i * 30} 50 50)`} opacity=".55" />);
+
 function Scatter() {
-  const rays: ReactNode[] = [];
-  for (let i = 0; i < 12; i++) rays.push(<path key={i} d="M50 50 L46 2 L54 2Z" fill="url(#acg-ray)" transform={`rotate(${i * 30} 50 50)`} opacity=".55" />);
   return (
     <>
       <Pool fill="url(#acg-glowPink)" cy={96} />
       <circle cx="50" cy="50" r="48" fill="url(#acg-glowPink)" className="ac-pulse" />
-      <g className="ac-wild-rays">{rays}</g>
+      <g className="ac-wild-rays">{SCATTER_RAYS}</g>
       <circle className="ac-scatter-ring" cx="50" cy="50" r="45" fill="none" stroke="url(#acg-gold)" strokeWidth="2.6" strokeDasharray="14 5 3 5" />
       <circle cx="50" cy="50" r="40" fill="none" stroke="#7ffcf3" strokeOpacity=".5" strokeWidth="1" />
       <g className="ac-heart">

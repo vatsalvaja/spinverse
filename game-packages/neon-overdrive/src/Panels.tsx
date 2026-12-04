@@ -1,7 +1,7 @@
 "use client";
 
 import { LobbyLink, cn, formatPoints } from "@spinverse/game-sdk";
-import { useEffect, type ReactNode } from "react";
+import { memo, useEffect, useRef, useState, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import { ArrowLeft, Heart, Info, Minus, Music, Plus, RotateCw, Volume2, VolumeX, X } from "lucide-react";
 import { GRAND_BONUS, HOLD_TRIGGER, OVERDRIVE_AT, PAYLINES, PAYS, PAY_ORDER, SYMBOL_META, TIERS, type Tier } from "./engine";
@@ -26,7 +26,7 @@ export interface TopBarProps {
   onSound: () => void;
 }
 
-export function TopBar(p: TopBarProps) {
+export const TopBar = memo(function TopBar(p: TopBarProps) {
   return (
     <div className="relative z-30 grid shrink-0 grid-cols-[minmax(40px,1fr)_minmax(0,auto)_minmax(0,1fr)] items-center gap-2 px-[clamp(10px,2vw,40px)] pt-[env(safe-area-inset-top,0px)]" style={{ height: "var(--top)" }}>
       <div className="min-w-0">
@@ -49,7 +49,32 @@ export function TopBar(p: TopBarProps) {
       </div>
     </div>
   );
-}
+});
+
+const TweenPoints = memo(function TweenPoints({ target, seconds }: { target: number; seconds: number }) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (from.current === target) return;
+    const start = from.current;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (t: number) => {
+      const p = Math.min(1, (t - t0) / (seconds * 1000));
+      const v = start + (target - start) * (1 - Math.pow(1 - p, 3));
+      from.current = v;
+      setShown(Math.round(v));
+      if (p < 1) raf = requestAnimationFrame(tick);
+      else {
+        from.current = target;
+        setShown(target);
+      }
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, seconds]);
+  return <>{formatPoints(shown)}</>;
+});
 
 export interface DeckProps {
   balance: number;
@@ -69,9 +94,9 @@ export interface DeckProps {
   lamp: ReactNode;
 }
 
-export function ControlDeck(p: DeckProps) {
+export const ControlDeck = memo(function ControlDeck(p: DeckProps) {
   return (
-    <div className="relative z-20 shrink-0 border-t border-[#35e8ff]/15 bg-gradient-to-t from-[#03000a]/95 via-[#050218]/85 to-transparent px-[clamp(10px,2vw,40px)] pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-1.5 backdrop-blur-sm" style={{ minHeight: "var(--deck)" }}>
+    <div className="relative z-20 shrink-0 border-t border-[#35e8ff]/15 bg-gradient-to-t from-[#03000a]/96 via-[#050218]/92 to-[#050218]/65 px-[clamp(10px,2vw,40px)] pb-[max(10px,env(safe-area-inset-bottom,0px))] pt-1.5" style={{ minHeight: "var(--deck)" }}>
       <div className="mx-auto flex h-full max-w-[1100px] flex-col justify-end gap-[clamp(6px,1dvh,10px)]">
         <div className="min-h-[1.2em] truncate text-center" aria-live="polite">{p.lamp}</div>
 
@@ -80,11 +105,11 @@ export function ControlDeck(p: DeckProps) {
           <div className="grid grid-cols-2 gap-2">
             <div className="no-lcd flex items-center justify-between gap-2 px-3 py-1.5">
               <span className="text-[10px] font-semibold tracking-widest text-[#8fa2ff]">POINTS</span>
-              <span className="no-num text-[15px] font-bold text-white">{formatPoints(p.balance)}</span>
+              <span className="no-num text-[15px] font-bold text-white"><TweenPoints target={p.balance} seconds={0.7} /></span>
             </div>
             <div className="no-lcd flex items-center justify-between gap-2 px-3 py-1.5">
               <span className="text-[10px] font-semibold tracking-widest text-[#8fa2ff]">{p.winLabel}</span>
-              <span className={cn("no-num text-[15px] font-black", p.win > 0 ? "text-[#ffe08a]" : "text-white/55")} style={p.win > 0 ? { textShadow: "0 0 12px rgba(255,200,80,.6)" } : undefined}>{formatPoints(p.win)}</span>
+              <span className={cn("no-num text-[15px] font-black", p.win > 0 ? "text-[#ffe08a]" : "text-white/55")} style={p.win > 0 ? { textShadow: "0 0 12px rgba(255,200,80,.6)" } : undefined}><TweenPoints target={p.win} seconds={p.win > 0 ? 1.1 : 0.2} /></span>
             </div>
           </div>
 
@@ -121,7 +146,7 @@ export function ControlDeck(p: DeckProps) {
           <div className="flex flex-col gap-[clamp(4px,.6dvh,6px)]">
             <div className="no-lcd flex items-baseline justify-between gap-2 px-3 py-[clamp(4px,.6dvh,6px)]">
               <span className="text-[clamp(9px,1.3dvh,11px)] tracking-widest text-[#8fa2ff]">POINTS</span>
-              <span className="no-num text-[clamp(14px,2.5dvh,22px)] font-bold text-white">{formatPoints(p.balance)}</span>
+              <span className="no-num text-[clamp(14px,2.5dvh,22px)] font-bold text-white"><TweenPoints target={p.balance} seconds={0.7} /></span>
             </div>
             <div className="no-lcd flex items-center justify-between gap-1 px-1.5 py-[clamp(2px,.4dvh,4px)]">
               <button className="no-btn h-[clamp(32px,4.4dvh,38px)] w-[clamp(32px,4.4dvh,38px)]" onClick={() => p.onBet(-1)} disabled={p.betLocked || !p.canLower} aria-label="Lower bet"><Minus className="h-4 w-4" /></button>
@@ -144,7 +169,7 @@ export function ControlDeck(p: DeckProps) {
           <div className="flex flex-col gap-[clamp(4px,.6dvh,6px)]">
             <div className="no-lcd px-3 py-[clamp(4px,.9dvh,8px)] text-right">
               <div className="text-[clamp(9px,1.3dvh,11px)] tracking-widest text-[#8fa2ff]">{p.winLabel}</div>
-              <div className={cn("no-num text-[clamp(16px,3.2dvh,28px)] font-black leading-none", p.win > 0 ? "text-[#ffe08a]" : "text-white/55")} style={p.win > 0 ? { textShadow: "0 0 14px rgba(255,200,80,.6)" } : undefined}>{formatPoints(p.win)}</div>
+              <div className={cn("no-num text-[clamp(16px,3.2dvh,28px)] font-black leading-none", p.win > 0 ? "text-[#ffe08a]" : "text-white/55")} style={p.win > 0 ? { textShadow: "0 0 14px rgba(255,200,80,.6)" } : undefined}><TweenPoints target={p.win} seconds={p.win > 0 ? 1.1 : 0.2} /></div>
             </div>
             {p.broke ? (
               <button className="no-btn h-[clamp(32px,4.4dvh,38px)] px-3 text-[clamp(11px,1.6dvh,13px)] font-semibold" onClick={p.onReset}>Reset demo points</button>
@@ -156,7 +181,7 @@ export function ControlDeck(p: DeckProps) {
       </div>
     </div>
   );
-}
+});
 
 /* --------------------------------- info panel --------------------------------- */
 function PaylineDiagram({ line }: { line: number }) {

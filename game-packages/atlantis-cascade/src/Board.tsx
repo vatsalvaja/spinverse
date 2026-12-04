@@ -112,29 +112,31 @@ function LineOverlay({ h }: { h: Highlight }) {
   );
 }
 
-export const Board = forwardRef<HTMLDivElement, { tiles: TileData[]; hl: Highlight | null }>(function Board({ tiles, hl }, ref) {
-  const cx = hl ? (hl.cells.reduce((s, [c]) => s + c, 0) / hl.cells.length + 0.5) / COLS : 0;
-  const cy = hl ? (hl.cells.reduce((s, [, r]) => s + r, 0) / hl.cells.length + 0.5) / ROWS : 0;
-  return (
-    <div ref={ref} className="ac-glass">
-      <div className="ac-glass-bg">
-        <div className="ac-glass-caustic" />
-        <div className="ac-glass-sheen" />
+export const Board = memo(
+  forwardRef<HTMLDivElement, { tiles: TileData[]; hl: Highlight | null }>(function Board({ tiles, hl }, ref) {
+    const cx = hl ? (hl.cells.reduce((s, [c]) => s + c, 0) / hl.cells.length + 0.5) / COLS : 0;
+    const cy = hl ? (hl.cells.reduce((s, [, r]) => s + r, 0) / hl.cells.length + 0.5) / ROWS : 0;
+    return (
+      <div ref={ref} className="ac-glass">
+        <div className="ac-glass-bg">
+          <div className="ac-glass-caustic" />
+          <div className="ac-glass-sheen" />
+        </div>
+        <div className="ac-tiles">
+          {tiles.map((t) => (
+            <Tile key={t.id} t={t} />
+          ))}
+        </div>
+        <div className="ac-over" style={{ zIndex: 6 }}>
+          {hl && <LineOverlay h={hl} />}
+          {hl && (
+            <div key={`t${hl.key}`} className="ac-wintag ac-num" style={{ left: `${cx * 100}%`, top: `${cy * 100}%` }}>
+              {hl.label}
+              {hl.sub && <b>{hl.sub}</b>}
+            </div>
+          )}
+        </div>
       </div>
-      <div className="ac-tiles">
-        {tiles.map((t) => (
-          <Tile key={t.id} t={t} />
-        ))}
-      </div>
-      <div className="ac-over" style={{ zIndex: 6 }}>
-        {hl && <LineOverlay h={hl} />}
-        {hl && (
-          <div key={`t${hl.key}`} className="ac-wintag ac-num" style={{ left: `${cx * 100}%`, top: `${cy * 100}%` }}>
-            {hl.label}
-            {hl.sub && <b>{hl.sub}</b>}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-});
+    );
+  }),
+);

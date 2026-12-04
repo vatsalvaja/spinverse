@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { TIERS, tierOf, type SymId, type Tier } from "./engine";
 
 /**
@@ -118,14 +119,6 @@ export function NeonDefs() {
         <clipPath id="nd-crystalclip"><polygon points="50,6 73,26 73,70 50,94 27,70 27,26" /></clipPath>
         <clipPath id="nd-lensclip"><path d="M14 44 C14 33 30 28 44 29 L56 29 C70 28 86 33 86 44 C86 58 76 66 63 65 C57 64 55 58 50 58 C45 58 43 64 37 65 C24 66 14 58 14 44 Z" /></clipPath>
         <clipPath id="nd-orbclip"><circle cx="50" cy="46" r="29" /></clipPath>
-        <filter id="nd-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="1.6" /></filter>
-        <filter id="nd-bloom" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="3" result="b" />
-          <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-        <filter id="nd-bloomLg" x="-80%" y="-80%" width="260%" height="260%">
-          <feGaussianBlur stdDeviation="6" />
-        </filter>
       </defs>
     </svg>
   );
@@ -134,7 +127,7 @@ export function NeonDefs() {
 /* ------------------------------ individual art ------------------------------ */
 
 function Floor({ c }: { c: string }) {
-  return <ellipse className="no-floor" cx="50" cy="93" rx="28" ry="4.2" fill={c} opacity=".35" filter="url(#nd-soft)" />;
+  return <ellipse className="no-floor" cx="50" cy="93" rx="28" ry="4.2" fill={c} opacity=".28" />;
 }
 
 function PlasmaCell() {
@@ -159,7 +152,7 @@ function PlasmaCell() {
         <circle className="no-bub b1" cx="45" cy="70" r="2.2" fill="#e7feff" opacity=".8" />
         <circle className="no-bub b2" cx="55" cy="72" r="1.6" fill="#e7feff" opacity=".8" />
         <circle className="no-bub b3" cx="50" cy="68" r="1.2" fill="#e7feff" opacity=".8" />
-        <path d="M54 44 L45 58 H51 L47 71 L58 54 H51 Z" fill="#fff" opacity=".92" filter="url(#nd-bloom)" />
+        <path d="M54 44 L45 58 H51 L47 71 L58 54 H51 Z" fill="#fff" opacity=".92" />
         <rect x="38" y="25" width="4" height="50" rx="2" fill="#fff" opacity=".38" />
         <rect x="58" y="27" width="2" height="46" rx="1" fill="#fff" opacity=".2" />
       </g>
@@ -188,7 +181,7 @@ function QuantumChip() {
       <rect x="18" y="18" width="64" height="64" rx="9" fill="url(#nd-gunmetal)" stroke="url(#nd-chrome)" strokeWidth="1.8" />
       <rect x="23" y="23" width="54" height="54" rx="5.5" fill="#080a22" stroke="#8f5bff" strokeOpacity=".85" strokeWidth="1" />
       {/* circuit traces */}
-      <g fill="none" stroke="#ff4fd8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" filter="url(#nd-bloom)">
+      <g fill="none" stroke="#ff4fd8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
         <path className="no-trace" pathLength="100" d="M36 36 H28 V27" />
         <path className="no-trace d2" pathLength="100" d="M64 36 H72 V28" />
         <path className="no-trace d3" pathLength="100" d="M36 64 H27 V73" />
@@ -200,7 +193,7 @@ function QuantumChip() {
       <rect x="34" y="34" width="32" height="32" rx="4.5" fill="url(#nd-violet)" stroke="#e1d0ff" strokeWidth="1.2" />
       <rect x="37" y="37" width="26" height="26" rx="3" fill="#150b44" />
       <g className="no-qpulse">
-        <circle cx="50" cy="50" r="8.2" fill="none" stroke="#fff" strokeWidth="2.6" filter="url(#nd-bloom)" />
+        <circle cx="50" cy="50" r="8.2" fill="none" stroke="#fff" strokeWidth="2.6" />
         <path d="M54.5 54.5 L60 60" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" />
         <circle cx="50" cy="50" r="3" fill="#ff4fd8" />
       </g>
@@ -228,14 +221,14 @@ function CircuitCrystal() {
       <polygon points="27,70 50,38 50,94" fill="url(#nd-fac3)" />
       <polygon points="73,70 50,38 50,94" fill="url(#nd-fac1)" opacity=".82" />
       {/* etched circuitry */}
-      <g fill="none" stroke="#e8fff8" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" filter="url(#nd-bloom)">
+      <g fill="none" stroke="#e8fff8" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
         <path className="no-trace" pathLength="100" d="M50 38 V56 L60 66 V78" />
         <path className="no-trace d2" pathLength="100" d="M50 56 L40 66 V74" />
         <path className="no-trace d3" pathLength="100" d="M50 38 L38 30 H33" />
       </g>
       <circle cx="60" cy="66" r="2" fill="#fff" className="no-blink" />
       <circle cx="40" cy="66" r="2" fill="#fff" className="no-blink d2" />
-      <circle cx="50" cy="38" r="2.6" fill="#fff" filter="url(#nd-bloom)" />
+      <circle cx="50" cy="38" r="2.6" fill="#fff" />
       <polygon points="50,6 73,26 73,70 50,94 27,70 27,26" fill="none" stroke="#e8fff8" strokeWidth="1.8" strokeLinejoin="round" />
       <g clipPath="url(#nd-crystalclip)">
         <rect className="no-glint" x="0" y="-10" width="22" height="120" fill="url(#nd-glassSweep)" transform="rotate(18 50 50)" />
@@ -250,7 +243,7 @@ function HoloVisor() {
   return (
     <g className="no-bob slow">
       <Floor c="#ff4fd8" />
-      <ellipse cx="50" cy="48" rx="46" ry="20" fill="#ff4fd8" opacity=".22" filter="url(#nd-bloomLg)" />
+      <ellipse cx="50" cy="48" rx="46" ry="20" fill="#ff4fd8" opacity=".18" />
       {/* straps */}
       <rect x="4" y="38" width="10" height="14" rx="3" fill="url(#nd-chromeH)" stroke="#0a0d26" />
       <rect x="86" y="38" width="10" height="14" rx="3" fill="url(#nd-chromeH)" stroke="#0a0d26" />
@@ -298,13 +291,13 @@ function CyberDrone() {
       <circle cx="50" cy="53" r="19" fill="url(#nd-body)" stroke="#0a0d26" strokeWidth="1" />
       <path d="M31 53 H69 M50 34 V72" stroke="#0a0d26" strokeOpacity=".45" strokeWidth=".8" />
       <circle cx="50" cy="53" r="13" fill="#05071a" stroke="#7ff3ff" strokeWidth="1.4" />
-      <circle className="no-eye" cx="50" cy="53" r="10.5" fill="url(#nd-eye)" filter="url(#nd-bloom)" />
+      <circle className="no-eye" cx="50" cy="53" r="10.5" fill="url(#nd-eye)" />
       <circle cx="50" cy="53" r="3.4" fill="#05071a" className="no-pupil" />
       <ellipse cx="46" cy="48.5" rx="4" ry="2.6" fill="#fff" opacity=".85" transform="rotate(-30 46 48.5)" />
       <path d="M33 40 C38 33 48 31 56 32" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="2" strokeLinecap="round" />
       <rect x="47" y="22" width="6" height="8" rx="1.5" fill="url(#nd-chrome)" />
       <line x1="50" y1="22" x2="50" y2="14" stroke="#c9d6f5" strokeWidth="1.4" />
-      <circle className="no-blink" cx="50" cy="13" r="2.4" fill="#ff4fd8" filter="url(#nd-bloom)" />
+      <circle className="no-blink" cx="50" cy="13" r="2.4" fill="#ff4fd8" />
       <circle className="no-blink d2" cx="38" cy="70" r="1.6" fill="#35e8ff" />
       <circle className="no-blink" cx="62" cy="70" r="1.6" fill="#35e8ff" />
     </g>
@@ -315,8 +308,8 @@ function ArcReactor() {
   const nodes = Array.from({ length: 8 }, (_, i) => (i * Math.PI) / 4);
   return (
     <g>
-      <ellipse cx="50" cy="44" rx="42" ry="42" fill="#35e8ff" opacity=".28" filter="url(#nd-bloomLg)" className="no-core-glow" />
-      <ellipse className="no-floor" cx="50" cy="93" rx="30" ry="4.2" fill="#7ff3ff" opacity=".4" filter="url(#nd-soft)" />
+      <ellipse cx="50" cy="44" rx="42" ry="42" fill="#35e8ff" opacity=".2" className="no-core-glow" />
+      <ellipse className="no-floor" cx="50" cy="93" rx="30" ry="4.2" fill="#7ff3ff" opacity=".32" />
       {/* outer chrome ring */}
       <circle cx="50" cy="44" r="38" fill="url(#nd-gunmetal)" stroke="url(#nd-chrome)" strokeWidth="6" />
       <circle cx="50" cy="44" r="34.5" fill="none" stroke="#0a0d26" strokeWidth="1.4" />
@@ -335,12 +328,12 @@ function ArcReactor() {
         <polygon points="50,29 63,51.5 37,51.5" fill="none" stroke="#e7feff" strokeWidth="1.4" opacity=".85" />
       </g>
       {/* arcs */}
-      <g fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" filter="url(#nd-bloom)">
+      <g fill="none" stroke="#fff" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round">
         <path className="no-arc" d="M50 44 L56 38 L53 33 L60 28" />
         <path className="no-arc d2" d="M50 44 L43 49 L47 54 L40 60" />
         <path className="no-arc d3" d="M50 44 L58 49 L63 46 L68 52" />
       </g>
-      <circle className="no-core" cx="50" cy="44" r="10" fill="url(#nd-reactor)" filter="url(#nd-bloom)" />
+      <circle className="no-core" cx="50" cy="44" r="10" fill="url(#nd-reactor)" />
       <circle cx="50" cy="44" r="4" fill="#fff" />
       <ellipse cx="40" cy="26" rx="11" ry="5" fill="#fff" opacity=".35" transform="rotate(-30 40 26)" />
       {/* wild plate */}
@@ -353,15 +346,15 @@ function ArcReactor() {
   );
 }
 
-export function OrbArt({ value, tier, boost = 1, hot = false }: { value: number; tier?: Tier; boost?: number; hot?: boolean }) {
+export function OrbArt({ value, tier, boost = 1, hot = false, lite = false }: { value: number; tier?: Tier; boost?: number; hot?: boolean; lite?: boolean }) {
   const t = tier ?? tierOf(value);
   const c = TIERS[t];
   const shown = value * boost;
   const label = t === "grand" ? "GRAND" : `×${shown}`;
   return (
     <g>
-      <ellipse className="no-floor" cx="50" cy="94" rx="28" ry="4" fill={c.main} opacity=".42" filter="url(#nd-soft)" />
-      <circle cx="50" cy="46" r="38" fill={c.main} opacity={hot ? 0.38 : 0.24} filter="url(#nd-bloomLg)" className="no-core-glow" />
+      <ellipse className="no-floor" cx="50" cy="94" rx="28" ry="4" fill={c.main} opacity=".34" />
+      <circle cx="50" cy="46" r="38" fill={c.main} opacity={hot ? 0.3 : 0.18} className="no-core-glow" />
       {/* rear half of the orbit rings */}
       <g transform="rotate(-24 50 46)"><ellipse cx="50" cy="46" rx="45" ry="11" fill="none" stroke={c.main} strokeOpacity=".5" strokeWidth="1.3" /></g>
       <g transform="rotate(32 50 46)"><ellipse cx="50" cy="46" rx="45" ry="10" fill="none" stroke={c.light} strokeOpacity=".4" strokeWidth="1" strokeDasharray="3 3" /></g>
@@ -369,10 +362,10 @@ export function OrbArt({ value, tier, boost = 1, hot = false }: { value: number;
       <circle cx="50" cy="46" r="30" fill={c.deep} stroke={c.light} strokeOpacity=".85" strokeWidth="1.4" />
       <circle cx="50" cy="46" r="29" fill={`url(#nd-orb-${t})`} />
       <g clipPath="url(#nd-orbclip)">
-        <g className="no-swirl" style={{ transformOrigin: "50px 46px" }}>
-          <circle cx="38" cy="40" r="11" fill={c.light} opacity=".45" filter="url(#nd-soft)" />
-          <circle cx="62" cy="54" r="12" fill={c.main} opacity=".6" filter="url(#nd-soft)" />
-          <circle cx="54" cy="34" r="6" fill="#fff" opacity=".35" filter="url(#nd-soft)" />
+        <g className={lite ? undefined : "no-swirl"} style={{ transformOrigin: "50px 46px" }}>
+          <circle cx="38" cy="40" r="11" fill={c.light} opacity=".45" />
+          <circle cx="62" cy="54" r="12" fill={c.main} opacity=".6" />
+          <circle cx="54" cy="34" r="6" fill="#fff" opacity=".35" />
           <path d="M26 50 Q38 38 50 46 T74 42" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" />
         </g>
         <ellipse cx="50" cy="46" rx="29" ry="29" fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth="6" />
@@ -381,16 +374,20 @@ export function OrbArt({ value, tier, boost = 1, hot = false }: { value: number;
       <ellipse cx="62" cy="70" rx="12" ry="3.4" fill="#fff" opacity=".22" transform="rotate(-18 62 70)" />
       {/* front half of the rings, with orbiting nodes */}
       <g transform="rotate(-24 50 46)">
-        <path d="M5 46 A45 11 0 0 0 95 46" fill="none" stroke={c.light} strokeWidth="1.8" filter="url(#nd-bloom)" />
-        <circle r="2.8" fill="#fff" filter="url(#nd-bloom)">
-          <animateMotion dur="3.4s" repeatCount="indefinite" path="M5 46 A45 11 0 1 0 95 46 A45 11 0 1 0 5 46" />
-        </circle>
+        <path d="M5 46 A45 11 0 0 0 95 46" fill="none" stroke={c.light} strokeWidth="1.8" />
+        {!lite && (
+          <circle r="2.8" fill="#fff">
+            <animateMotion dur="3.4s" repeatCount="indefinite" path="M5 46 A45 11 0 1 0 95 46 A45 11 0 1 0 5 46" />
+          </circle>
+        )}
       </g>
       <g transform="rotate(32 50 46)">
         <path d="M5 46 A45 10 0 0 0 95 46" fill="none" stroke={c.main} strokeWidth="1.4" opacity=".9" />
-        <circle r="2.2" fill={c.light} filter="url(#nd-bloom)">
-          <animateMotion dur="4.6s" repeatCount="indefinite" path="M95 46 A45 10 0 1 1 5 46 A45 10 0 1 1 95 46" />
-        </circle>
+        {!lite && (
+          <circle r="2.2" fill={c.light}>
+            <animateMotion dur="4.6s" repeatCount="indefinite" path="M95 46 A45 10 0 1 1 5 46 A45 10 0 1 1 95 46" />
+          </circle>
+        )}
       </g>
       {/* value plate */}
       <g>
@@ -404,7 +401,7 @@ export function OrbArt({ value, tier, boost = 1, hot = false }: { value: number;
 
 /* --------------------------------- wrapper --------------------------------- */
 
-export function SymbolArt({ id, value, boost, hot, className }: { id: SymId; value?: number; boost?: number; hot?: boolean; className?: string }) {
+export const SymbolArt = memo(function SymbolArt({ id, value, boost, hot, lite = false, className }: { id: SymId; value?: number; boost?: number; hot?: boolean; lite?: boolean; className?: string }) {
   return (
     <svg viewBox="0 0 100 100" className={className} aria-hidden focusable="false" overflow="visible">
       {id === "cell" && <PlasmaCell />}
@@ -413,7 +410,7 @@ export function SymbolArt({ id, value, boost, hot, className }: { id: SymId; val
       {id === "visor" && <HoloVisor />}
       {id === "drone" && <CyberDrone />}
       {id === "reactor" && <ArcReactor />}
-      {id === "orb" && <OrbArt value={value ?? 1} boost={boost} hot={hot} />}
+      {id === "orb" && <OrbArt value={value ?? 1} boost={boost} hot={hot} lite={lite} />}
     </svg>
   );
-}
+});

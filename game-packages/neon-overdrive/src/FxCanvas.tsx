@@ -87,17 +87,19 @@ export const FxCanvas = forwardRef<FxHandle, { calm?: boolean }>(function FxCanv
     for (const r of rings.current) {
       r.life += dt;
       const p = r.life / r.max;
-      ctx.strokeStyle = r.c;
-      ctx.globalAlpha = Math.max(0, 1 - p);
-      ctx.lineWidth = 3 + (1 - p) * 6;
-      ctx.shadowColor = r.c;
-      ctx.shadowBlur = 24;
+      const rad = r.size * Math.min(w, h) * (0.05 + p * 0.5);
+      const alpha = Math.max(0, 1 - p);
       ctx.beginPath();
-      ctx.arc(r.x * w, r.y * h, r.size * Math.min(w, h) * (0.05 + p * 0.5), 0, Math.PI * 2);
+      ctx.arc(r.x * w, r.y * h, rad, 0, Math.PI * 2);
+      ctx.strokeStyle = r.c;
+      ctx.globalAlpha = alpha * 0.32;
+      ctx.lineWidth = 9 + (1 - p) * 10;
+      ctx.stroke();
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 3 + (1 - p) * 5;
       ctx.stroke();
     }
     rings.current = rings.current.filter((r) => r.life < r.max);
-    ctx.shadowBlur = 0;
 
     for (const s of sparks.current) {
       s.life += dt;
@@ -125,20 +127,19 @@ export const FxCanvas = forwardRef<FxHandle, { calm?: boolean }>(function FxCanv
       b.life += dt;
       const p = b.life / b.max;
       const flick = Math.random() < 0.3 ? 0.4 : 1;
-      ctx.globalAlpha = Math.max(0, 1 - p) * flick;
+      const alpha = Math.max(0, 1 - p) * flick;
       ctx.lineJoin = "round";
-      ctx.strokeStyle = b.c;
-      ctx.shadowColor = b.c;
-      ctx.shadowBlur = 20;
-      ctx.lineWidth = b.w * 2.6;
       ctx.beginPath();
       b.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
+      ctx.globalAlpha = alpha * 0.35;
+      ctx.strokeStyle = b.c;
+      ctx.lineWidth = b.w * 5.2;
       ctx.stroke();
-      ctx.shadowBlur = 0;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = b.w * 2.4;
+      ctx.stroke();
       ctx.strokeStyle = "#fff";
       ctx.lineWidth = b.w;
-      ctx.beginPath();
-      b.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x * w, y * h) : ctx.moveTo(x * w, y * h)));
       ctx.stroke();
     }
     bolts.current = bolts.current.filter((b) => b.life < b.max);
@@ -163,7 +164,7 @@ export const FxCanvas = forwardRef<FxHandle, { calm?: boolean }>(function FxCanv
     const fit = () => {
       const c = cv.current;
       if (!c) return;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       const w = window.innerWidth;
       const h = window.innerHeight;
       c.width = Math.floor(w * dpr);

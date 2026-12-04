@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
-import { AnimatePresence, animate } from "framer-motion";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence } from "framer-motion";
 import { useGameHost } from "@spinverse/game-sdk";
 import { cn, formatPoints, useReduceMotion } from "@spinverse/game-sdk";
 import { AtlantisAudio, type CelebrateLevel } from "./audio";
@@ -30,29 +30,6 @@ const MAJOR: Record<BigLevel, { n: 1 | 2 | 3 | 4; dim: number; pearls: number; c
   jackpot: { n: 4, dim: 0.74, pearls: 170, coins: 280, bubbles: 170, fireworks: 16, seconds: 11 },
 };
 const TITLE: Record<BigLevel, string> = { big: "Big win", super: "Super win", mega: "Mega win", jackpot: "Jackpot" };
-
-/** Eases a shown number toward its target. */
-function useCount(target: number, seconds: number) {
-  const [shown, setShown] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    if (from.current === target) return;
-    const c = animate(from.current, target, {
-      duration: seconds,
-      ease: "easeOut",
-      onUpdate: (v) => {
-        from.current = v;
-        setShown(Math.round(v));
-      },
-      onComplete: () => {
-        from.current = target;
-        setShown(target);
-      },
-    });
-    return () => c.stop();
-  }, [target, seconds]);
-  return shown;
-}
 
 const keyOf = (c: number, r: number) => `${c}:${r}`;
 
@@ -107,7 +84,7 @@ export function AtlantisCascade() {
   const counted = useRef(false);
   const majorLevel = useRef<BigLevel | null>(null);
   const celebrationDone = useRef<(() => void) | null>(null);
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const shakeTimer = useRef<ReturnType<typeof setTimeout>>();
   const audio = useRef<AtlantisAudio | null>(null);
   const fx = useRef<FxHandle>(null);
@@ -118,13 +95,21 @@ export function AtlantisCascade() {
   const getAudio = () => (audio.current ??= new AtlantisAudio());
 
   const later = useCallback((fn: () => void, ms: number) => {
-    timers.current.push(setTimeout(fn, ms));
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
   }, []);
   const k = () => (turboRef.current ? 0.6 : 1);
   const sleep = useCallback(
     (ms: number) =>
       new Promise<void>((res) => {
-        timers.current.push(setTimeout(res, ms * (turboRef.current ? 0.6 : 1)));
+        const id = setTimeout(() => {
+          timers.current.delete(id);
+          res();
+        }, ms * (turboRef.current ? 0.6 : 1));
+        timers.current.add(id);
       }),
     [],
   );
@@ -177,7 +162,7 @@ export function AtlantisCascade() {
       window.removeEventListener("touchstart", gesture);
       document.removeEventListener("visibilitychange", onVis);
       pending.forEach(clearTimeout);
-      pending.length = 0;
+      pending.clear();
       clearTimeout(shakeTimer.current);
       fx.current?.clear();
       audio.current?.destroy();
@@ -189,34 +174,36 @@ export function AtlantisCascade() {
     audio.current?.setMode(free ? "bonus" : "normal");
   }, [free]);
 
-  const toggleMusic = () => {
-    const next = !musicOn;
-    setMusicOn(next);
-    const a = getAudio();
-    a.unlock();
-    a.setMusic(next);
-    if (next) void a.startMusic();
-    try {
-      localStorage.setItem("sv-ac-music", next ? "on" : "off");
-    } catch {}
-  };
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    const a = getAudio();
-    a.unlock();
-    a.setSound(next);
-    if (next) a.click();
-    try {
-      localStorage.setItem("sv-ac-sound", next ? "on" : "off");
-    } catch {}
-  };
+  const toggleMusic = useCallback(() => {
+    setMusicOn((prev) => {
+      const next = !prev;
+      const a = getAudio();
+      a.unlock();
+      a.setMusic(next);
+      if (next) void a.startMusic();
+      try {
+        localStorage.setItem("sv-ac-music", next ? "on" : "off");
+      } catch {}
+      return next;
+    });
+  }, []);
+  const toggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      const a = getAudio();
+      a.unlock();
+      a.setSound(next);
+      if (next) a.click();
+      try {
+        localStorage.setItem("sv-ac-sound", next ? "on" : "off");
+      } catch {}
+      return next;
+    });
+  }, []);
 
   const bet = BET_STEPS[betIndex];
   const isFree = !!free && free.left > 0;
   const broke = !free && balance < bet;
-  const shownBalance = useCount(balance, 0.7);
-  const shownWin = useCount(lastWin, lastWin > 0 ? 1.1 : 0.2);
 
   /* ------------------------------ tile choreography ------------------------------ */
   const restState = (t: TileData): TileState => (t.sym === "scatter" && scatterOn.current ? "scat" : "idle");
@@ -648,19 +635,48 @@ export function AtlantisCascade() {
     return () => clearTimeout(id);
   }, [phase, enter]);
 
-  const changeBet = (d: 1 | -1) => {
+  const changeBet = useCallback((d: 1 | -1) => {
     const n = Math.min(BET_STEPS.length - 1, Math.max(0, betIdx.current + d));
     betIdx.current = n;
     setBetIndex(n);
     getAudio().click();
-  };
+  }, []);
+
+  const onFavorite = useCallback(() => host.toggleFavorite(), [host]);
+  const onInfo = useCallback(() => setInfo(true), []);
+  const onSpinBtn = useCallback(() => void spinRef.current(), []);
+  const onResetBtn = useCallback(() => {
+    setBal(() => startBalance.current);
+    setLamp({ text: "Demo points reset. Press SPIN.", tone: "info" });
+  }, []);
+  const onTurboBtn = useCallback(() => {
+    setTurbo((prev) => {
+      const next = !prev;
+      turboRef.current = next;
+      return next;
+    });
+    getAudio().click();
+  }, []);
+  const onAutoBtn = useCallback(() => {
+    setAuto((prev) => !prev);
+    getAudio().click();
+  }, []);
+
+  const lampEl = useMemo(
+    () => (
+      <p className="ac-lamp" data-tone={lamp.tone} aria-live="polite">
+        {lamp.text}
+      </p>
+    ),
+    [lamp.tone, lamp.text],
+  );
 
   const spinDisabled = busy || !!overlay || !!celebration || info || phase !== "play" || isFree;
   const betLocked = busy || !!free;
   const isFav = host.favorite;
 
   return (
-    <div className={cn("ac-root fixed inset-0 z-50 flex select-none flex-col overflow-hidden bg-[#02121c]", calm && "ac-calm")}>
+    <div className={cn("ac-root fixed inset-0 z-50 flex select-none flex-col overflow-hidden bg-[#02121c]", calm && "ac-calm", busy && "ac-busy")}>
       <style dangerouslySetInnerHTML={{ __html: AC_CSS }} />
       <SymbolDefs />
       <Environment mode={free ? "bonus" : "normal"} calm={calm} />
@@ -668,7 +684,7 @@ export function AtlantisCascade() {
       {/* ---------- the machine (this is what shakes) ---------- */}
       <div className={cn("relative z-10 flex min-h-0 flex-1 flex-col", shake)}>
         <div className={cn("flex min-h-0 flex-1 flex-col", arrived && "ac-arrive")}>
-          <TopBar favorite={isFav} onFavorite={() => host.toggleFavorite()} onInfo={() => setInfo(true)} musicOn={musicOn} onMusic={toggleMusic} soundOn={soundOn} onSound={toggleSound} />
+          <TopBar favorite={isFav} onFavorite={onFavorite} onInfo={onInfo} musicOn={musicOn} onMusic={toggleMusic} soundOn={soundOn} onSound={toggleSound} />
 
           <div className="ac-mid">
             <div className="ac-mid-in">
@@ -691,39 +707,25 @@ export function AtlantisCascade() {
           </div>
 
           <Deck
-            lamp={
-              <p className="ac-lamp" data-tone={lamp.tone} aria-live="polite">
-                {lamp.text}
-              </p>
-            }
-            balance={shownBalance}
+            lamp={lampEl}
+            balance={balance}
             bet={bet}
             canLower={betIndex > 0}
             canRaise={betIndex < BET_STEPS.length - 1}
             betLocked={betLocked}
             onBet={changeBet}
-            win={shownWin}
+            win={lastWin}
             winLabel={winLabel}
             freeLeft={isFree ? free.left : null}
             spinning={busy}
             spinDisabled={spinDisabled || broke}
-            onSpin={() => void runSpin()}
+            onSpin={onSpinBtn}
             broke={broke && !busy}
-            onReset={() => {
-              setBal(() => startBalance.current);
-              setLamp({ text: "Demo points reset. Press SPIN.", tone: "info" });
-            }}
+            onReset={onResetBtn}
             turbo={turbo}
-            onTurbo={() => {
-              turboRef.current = !turbo;
-              setTurbo(!turbo);
-              getAudio().click();
-            }}
+            onTurbo={onTurboBtn}
             auto={auto}
-            onAuto={() => {
-              setAuto(!auto);
-              getAudio().click();
-            }}
+            onAuto={onAutoBtn}
           />
         </div>
       </div>

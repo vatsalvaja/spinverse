@@ -25,15 +25,26 @@ const ENV_CSS = /* css */ `
 .ae[data-mode=bonus] .ae-tint{opacity:1}
 
 /* god rays */
-.ae-ray{position:absolute;top:-12%;height:125%;transform-origin:50% 0;border-radius:50%/0 0 100% 100%;filter:blur(9px);
-  background:linear-gradient(180deg,rgba(200,255,255,.34),rgba(140,235,255,.12) 50%,transparent 92%);
+.ae-ray{position:absolute;top:-12%;height:125%;transform-origin:50% 0;border-radius:50%/0 0 100% 100%;will-change:transform,opacity;
+  background:radial-gradient(ellipse 50% 60% at 50% 35%,rgba(200,255,255,.28),rgba(140,235,255,.1) 52%,transparent 85%);
   animation:ae-ray calc(var(--d,9s)*var(--t)) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
 @keyframes ae-ray{from{transform:rotate(calc(var(--r,0deg) - 3.5deg));opacity:calc(var(--o,.7)*.55)}to{transform:rotate(calc(var(--r,0deg) + 3.5deg));opacity:var(--o,.7)}}
 
-/* caustics */
-.ae-caus{position:absolute;left:-15%;top:-15%;width:130%;height:130%;will-change:transform}
-.ae-caus.a{opacity:.2;animation:ae-caus-a calc(46s*var(--t)) linear infinite alternate}
-.ae-caus.b{opacity:.14;animation:ae-caus-b calc(63s*var(--t)) linear infinite alternate}
+/* caustics (GPU-composited gradient layers — avoids heavy SVG feTurbulence re-rasterization) */
+.ae-caus{position:absolute;left:-15%;top:-15%;width:130%;height:130%;will-change:transform;mix-blend-mode:screen}
+.ae-caus.a{opacity:.22;
+  background:
+    radial-gradient(28% 18% at 22% 24%,rgba(165,255,255,.42),transparent 72%),
+    radial-gradient(24% 20% at 68% 36%,rgba(140,248,255,.36),transparent 72%),
+    radial-gradient(32% 22% at 42% 68%,rgba(155,255,250,.32),transparent 72%),
+    radial-gradient(22% 16% at 82% 74%,rgba(175,255,255,.34),transparent 72%);
+  animation:ae-caus-a calc(46s*var(--t)) linear infinite alternate}
+.ae-caus.b{opacity:.16;
+  background:
+    radial-gradient(26% 20% at 34% 48%,rgba(180,255,255,.38),transparent 72%),
+    radial-gradient(30% 18% at 76% 22%,rgba(140,245,255,.34),transparent 72%),
+    radial-gradient(24% 22% at 18% 76%,rgba(165,255,255,.32),transparent 72%);
+  animation:ae-caus-b calc(63s*var(--t)) linear infinite alternate}
 @keyframes ae-caus-a{from{transform:translate3d(-4%,-2%,0) scale(1)}to{transform:translate3d(4%,3%,0) scale(1.12)}}
 @keyframes ae-caus-b{from{transform:translate3d(3%,3%,0) scale(1.1)}to{transform:translate3d(-3%,-3%,0) scale(1)}}
 
@@ -51,9 +62,9 @@ const ENV_CSS = /* css */ `
 .ae-fish svg{display:block;overflow:visible}
 .ae-fish i{display:block;animation:ae-bob calc(3.4s*var(--t)) ease-in-out infinite alternate}
 @keyframes ae-bob{from{transform:translateY(-6px)}to{transform:translateY(7px)}}
-.ae-jelly{position:absolute;animation:ae-jfloat calc(var(--sp,22s)*var(--t)) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
+.ae-jelly{position:absolute;will-change:transform;animation:ae-jfloat calc(var(--sp,22s)*var(--t)) ease-in-out infinite alternate;animation-delay:var(--dl,0s)}
 @keyframes ae-jfloat{from{transform:translate3d(-2vw,5vh,0)}to{transform:translate3d(3vw,-7vh,0)}}
-.ae-jelly svg{overflow:visible;filter:drop-shadow(0 0 14px var(--jc,#7ffcf3))}
+.ae-jelly svg{overflow:visible}
 .ae-bell{transform-origin:50% 20%;animation:ae-pump calc(2.6s*var(--t)) ease-in-out infinite}
 @keyframes ae-pump{0%,100%{transform:scale(1,1)}45%{transform:scale(.88,1.12)}}
 .ae-tent{transform-origin:50% 0;animation:ae-tent calc(2.6s*var(--t)) ease-in-out infinite}
@@ -63,7 +74,7 @@ const ENV_CSS = /* css */ `
 .ae-ruin{position:absolute;bottom:6%;opacity:.7}
 .ae-glow{animation:ae-glow calc(4s*var(--t)) ease-in-out infinite alternate}
 @keyframes ae-glow{from{opacity:.45}to{opacity:1}}
-.ae-crys{position:absolute;bottom:-1%;filter:drop-shadow(0 0 22px rgba(95,247,239,.65))}
+.ae-crys{position:absolute;bottom:-1%}
 .ae-vig{position:absolute;inset:0;background:radial-gradient(85% 75% at 50% 46%,transparent 40%,rgba(0,6,12,.78) 100%)}
 .ae-fog{position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(0deg,rgba(1,10,18,.85),transparent)}
 `;
@@ -140,13 +151,41 @@ export const Environment = memo(function Environment({ mode, calm }: { mode: "no
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     };
     fit();
-    const nb = calm ? 16 : 36;
-    const np = calm ? 36 : 84;
+    const nb = calm ? 16 : 32;
+    const np = calm ? 32 : 72;
     const speed = calm ? 0.45 : 1;
     const bubbles = Array.from({ length: nb }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 1.6 + Math.random() * Math.random() * 7, v: 14 + Math.random() * 34, ph: Math.random() * 6.28, a: 0.25 + Math.random() * 0.4 }));
     const motes = Array.from({ length: np }, () => ({ x: Math.random() * w, y: Math.random() * h, r: 0.5 + Math.random() * 1.3, vx: (Math.random() - 0.5) * 9, vy: (Math.random() - 0.4) * 7, ph: Math.random() * 6.28, hue: Math.random() < 0.2 ? 320 : 185 }));
 
+    // Cache one bubble sprite offscreen to avoid allocating 30+ radial gradients every frame
+    const bubSprite = document.createElement("canvas");
+    bubSprite.width = 64;
+    bubSprite.height = 64;
+    const bctx = bubSprite.getContext("2d");
+    if (bctx) {
+      const g = bctx.createRadialGradient(32 - 28 * 0.35, 32 - 28 * 0.4, 2.8, 32, 32, 28);
+      g.addColorStop(0, "rgba(255,255,255,.55)");
+      g.addColorStop(0.65, "rgba(160,245,255,.08)");
+      g.addColorStop(1, "rgba(130,235,255,.32)");
+      bctx.fillStyle = g;
+      bctx.beginPath();
+      bctx.arc(32, 32, 28, 0, 6.283);
+      bctx.fill();
+      bctx.strokeStyle = "rgba(220,255,255,.65)";
+      bctx.lineWidth = 2;
+      bctx.stroke();
+      bctx.fillStyle = "rgba(255,255,255,.88)";
+      bctx.beginPath();
+      bctx.arc(32 - 28 * 0.4, 32 - 28 * 0.42, 28 * 0.18, 0, 6.283);
+      bctx.fill();
+    }
+
     const frame = (now: number) => {
+      if (document.hidden) {
+        raf = requestAnimationFrame(frame);
+        last = now;
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000) * speed;
       last = now;
       ctx.clearRect(0, 0, w, h);
@@ -159,7 +198,8 @@ export const Environment = memo(function Environment({ mode, calm }: { mode: "no
         if (m.y < -4) m.y = h + 4;
         if (m.y > h + 4) m.y = -4;
         const tw = 0.35 + 0.65 * Math.abs(Math.sin(m.ph * 1.3));
-        ctx.fillStyle = `hsla(${m.hue},90%,82%,${(0.5 * tw).toFixed(3)})`;
+        ctx.fillStyle = m.hue === 320 ? "#ffc2f4" : "#aef8ff";
+        ctx.globalAlpha = 0.5 * tw;
         ctx.beginPath();
         ctx.arc(m.x, m.y, m.r, 0, 6.283);
         ctx.fill();
@@ -173,25 +213,10 @@ export const Environment = memo(function Environment({ mode, calm }: { mode: "no
           b.x = Math.random() * w;
         }
         ctx.globalAlpha = b.a;
-        const g = ctx.createRadialGradient(x - b.r * 0.35, b.y - b.r * 0.4, b.r * 0.1, x, b.y, b.r);
-        g.addColorStop(0, "rgba(255,255,255,.5)");
-        g.addColorStop(0.65, "rgba(160,245,255,.08)");
-        g.addColorStop(1, "rgba(130,235,255,.3)");
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.arc(x, b.y, b.r, 0, 6.283);
-        ctx.fill();
-        ctx.strokeStyle = "rgba(220,255,255,.65)";
-        ctx.lineWidth = 0.8;
-        ctx.stroke();
-        if (b.r > 3) {
-          ctx.fillStyle = "rgba(255,255,255,.85)";
-          ctx.beginPath();
-          ctx.arc(x - b.r * 0.4, b.y - b.r * 0.42, b.r * 0.18, 0, 6.283);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
+        const sz = b.r * (64 / 28);
+        ctx.drawImage(bubSprite, x - sz / 2, b.y - sz / 2, sz, sz);
       }
+      ctx.globalAlpha = 1;
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
@@ -233,20 +258,8 @@ export const Environment = memo(function Environment({ mode, calm }: { mode: "no
       </div>
 
       {/* caustics: bright net of light, drifting in two directions */}
-      <svg className="ae-caus a" width="100%" height="100%" preserveAspectRatio="none">
-        <filter id="ae-cf-a" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.011 0.019" numOctaves="2" seed="4" />
-          <feColorMatrix type="matrix" values="0 0 0 0 .6  0 0 0 0 1  0 0 0 0 1  9 0 0 0 -4.15" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#ae-cf-a)" />
-      </svg>
-      <svg className="ae-caus b" width="100%" height="100%" preserveAspectRatio="none">
-        <filter id="ae-cf-b" x="0" y="0" width="100%" height="100%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.016 0.012" numOctaves="2" seed="11" />
-          <feColorMatrix type="matrix" values="0 0 0 0 .7  0 0 0 0 1  0 0 0 0 1  9 0 0 0 -4.2" />
-        </filter>
-        <rect width="100%" height="100%" filter="url(#ae-cf-b)" />
-      </svg>
+      <div className="ae-caus a" />
+      <div className="ae-caus b" />
 
       {/* far away: a school, a manta, more schools */}
       <School y="22%" sp={95} dl={-30} n={8} s={0.8} o={0.45} />
@@ -300,7 +313,7 @@ export const Environment = memo(function Environment({ mode, calm }: { mode: "no
           <path d="M100 200 L100 110 L116 76 L132 112 L128 200Z" fill="url(#ae-cy1)" opacity=".75" />
         </g>
       </svg>
-      <svg className="ae-crys" style={{ right: "-1%", width: "15vw", height: "30vh", filter: "drop-shadow(0 0 22px rgba(255,120,230,.6))" }} viewBox="0 0 160 200" preserveAspectRatio="xMidYMax meet">
+      <svg className="ae-crys" style={{ right: "-1%", width: "15vw", height: "30vh" }} viewBox="0 0 160 200" preserveAspectRatio="xMidYMax meet">
         <defs>
           <linearGradient id="ae-cy2" x1="0" x2="1" y1="0" y2="1">
             <stop offset="0" stopColor="#ffe6fb" />

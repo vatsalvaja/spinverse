@@ -68,6 +68,10 @@ function DigitalCanvas({ calm, od }: { calm: boolean; od: boolean }) {
 
     const loop = (t: number) => {
       raf = requestAnimationFrame(loop);
+      if (document.hidden) {
+        last = t;
+        return;
+      }
       const dt = (t - last) / 1000;
       if (dt < 0.032) return;
       last = t;
@@ -75,6 +79,7 @@ function DigitalCanvas({ calm, od }: { calm: boolean; od: boolean }) {
       const step = Math.min(dt, 0.1);
       ctx.clearRect(0, 0, w, h);
       ctx.globalCompositeOperation = "lighter";
+      ctx.font = "11px ui-monospace, monospace";
       const od = odRef.current;
       const A = od ? "255,79,216" : "53,232,255";
       const B = od ? "255,174,46" : "143,91,255";
@@ -86,14 +91,12 @@ function DigitalCanvas({ calm, od }: { calm: boolean; od: boolean }) {
         const col = p.hue < 0.55 ? A : B;
         if (p.bit) {
           ctx.fillStyle = `rgba(${col},${p.a * tw})`;
-          ctx.font = "11px ui-monospace, monospace";
           ctx.fillText(p.bit, p.x, p.y);
         } else {
+          ctx.fillStyle = `rgba(${col},${p.a * tw * 0.35})`;
+          ctx.fillRect(p.x - 1.5, p.y - 1.5, p.s + 3, p.s + 3);
           ctx.fillStyle = `rgba(${col},${p.a * tw})`;
-          ctx.shadowColor = `rgb(${col})`;
-          ctx.shadowBlur = 8;
           ctx.fillRect(p.x, p.y, p.s, p.s);
-          ctx.shadowBlur = 0;
         }
       }
       nextArc -= step;
@@ -105,15 +108,16 @@ function DigitalCanvas({ calm, od }: { calm: boolean; od: boolean }) {
       for (const a of arcs) {
         a.life += step;
         const p = a.life / a.max;
-        ctx.strokeStyle = `rgba(${A},${Math.max(0, 1 - p) * (Math.random() < 0.3 ? 0.35 : 0.8)})`;
-        ctx.shadowColor = `rgb(${A})`;
-        ctx.shadowBlur = 14;
-        ctx.lineWidth = 1.6;
+        const alpha = Math.max(0, 1 - p) * (Math.random() < 0.3 ? 0.35 : 0.8);
         ctx.beginPath();
         a.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+        ctx.strokeStyle = `rgba(${A},${alpha * 0.35})`;
+        ctx.lineWidth = 4.8;
+        ctx.stroke();
+        ctx.strokeStyle = `rgba(${A},${alpha})`;
+        ctx.lineWidth = 1.6;
         ctx.stroke();
       }
-      ctx.shadowBlur = 0;
       arcs = arcs.filter((a) => a.life < a.max);
       ctx.globalCompositeOperation = "source-over";
     };

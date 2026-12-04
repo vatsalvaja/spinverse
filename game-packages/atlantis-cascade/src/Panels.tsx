@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { animate } from "framer-motion";
 import { LobbyLink } from "@spinverse/game-sdk";
 import { ArrowLeft, Gauge, Heart, Info, Minus, Music, Plus, RotateCw, Repeat, Volume2, VolumeX, X } from "lucide-react";
 import { cn, formatPoints } from "@spinverse/game-sdk";
@@ -17,7 +18,7 @@ function RoundBtn({ label, onClick, pressed, off, children }: { label: string; o
   );
 }
 
-export function TopBar(p: { favorite: boolean; onFavorite: () => void; onInfo: () => void; musicOn: boolean; onMusic: () => void; soundOn: boolean; onSound: () => void }) {
+export const TopBar = memo(function TopBar(p: { favorite: boolean; onFavorite: () => void; onInfo: () => void; musicOn: boolean; onMusic: () => void; soundOn: boolean; onSound: () => void }) {
   return (
     <div className="ac-top">
       <div className="min-w-0">
@@ -42,7 +43,7 @@ export function TopBar(p: { favorite: boolean; onFavorite: () => void; onInfo: (
       </div>
     </div>
   );
-}
+});
 
 /* ------------------------------------------------------------------ hud */
 export interface FreeState {
@@ -62,7 +63,7 @@ function HeartPip({ on }: { on: boolean }) {
 const RUNGS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
 
 /** The cascade multiplier and the scatter gate, as side panels on wide screens and a slim row on tall ones. */
-export function Hud({ mult, scatters, free }: { mult: number; scatters: number; free: FreeState | null }) {
+export const Hud = memo(function Hud({ mult, scatters, free }: { mult: number; scatters: number; free: FreeState | null }) {
   const shownMult = free ? free.mult : mult;
   const label = free ? "FREE SPINS MULTIPLIER" : "TIDE MULTIPLIER";
   return (
@@ -121,9 +122,31 @@ export function Hud({ mult, scatters, free }: { mult: number; scatters: number; 
       </div>
     </>
   );
-}
+});
 
 /* ------------------------------------------------------------------ deck */
+const CountPoints = memo(function CountPoints({ target, seconds }: { target: number; seconds: number }) {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (from.current === target) return;
+    const c = animate(from.current, target, {
+      duration: seconds,
+      ease: "easeOut",
+      onUpdate: (v) => {
+        from.current = v;
+        setShown(Math.round(v));
+      },
+      onComplete: () => {
+        from.current = target;
+        setShown(target);
+      },
+    });
+    return () => c.stop();
+  }, [target, seconds]);
+  return <>{formatPoints(shown)}</>;
+});
+
 function Led({ label, value, gold, className }: { label: string; value: ReactNode; gold?: boolean; className?: string }) {
   return (
     <div className={cn("ac-led", gold && "gold", className)}>
@@ -155,14 +178,14 @@ export interface DeckProps {
   onAuto: () => void;
 }
 
-export function Deck(p: DeckProps) {
+export const Deck = memo(function Deck(p: DeckProps) {
   const [ripple, setRipple] = useState(0);
   return (
     <div className="ac-deck">
       {p.lamp}
       <div className="ac-deck-in">
         <div className="d-l">
-          <Led className="d-bal" label="DEMO POINTS" value={formatPoints(p.balance)} />
+          <Led className="d-bal" label="DEMO POINTS" value={<CountPoints target={p.balance} seconds={0.7} />} />
           <Led className="d-bet" label="BET" value={formatPoints(p.bet)} gold />
           <div className="d-btns">
             <button className="ac-rbtn" onClick={() => p.onBet(-1)} disabled={p.betLocked || !p.canLower} aria-label="Lower bet">
@@ -225,7 +248,7 @@ export function Deck(p: DeckProps) {
         </div>
 
         <div className="d-r">
-          <Led className="d-win" label={p.winLabel} value={formatPoints(p.win)} gold />
+          <Led className="d-win" label={p.winLabel} value={<CountPoints target={p.win} seconds={p.win > 0 ? 1.1 : 0.2} />} gold />
           <div className="d-tools">
             <button className="ac-rbtn" data-on={p.turbo} aria-pressed={p.turbo} onClick={p.onTurbo} aria-label="Turbo spins" title="Turbo">
               <Gauge className="h-5 w-5" />
@@ -238,7 +261,7 @@ export function Deck(p: DeckProps) {
       </div>
     </div>
   );
-}
+});
 
 /* ------------------------------------------------------------------ entrance */
 export function Intro({ out, onEnter }: { out: boolean; onEnter: () => void }) {

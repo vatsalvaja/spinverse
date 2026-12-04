@@ -11,15 +11,15 @@ export type CellState = "idle" | "land" | "landorb" | "win" | "front" | "dim" | 
 const HELD = new Set<CellState>(["locked", "lockin", "collect", "collected"]);
 
 /* --------------------------------- one cell --------------------------------- */
-export const Cell = memo(function Cell({ sym, value = 1, boost = 1, state = "idle", pop }: { sym: SymId; value?: number; boost?: number; state?: CellState; pop?: string }) {
+export const Cell = memo(function Cell({ sym, value = 1, boost = 1, state = "idle", pop, lite = false }: { sym: SymId; value?: number; boost?: number; state?: CellState; pop?: string; lite?: boolean }) {
   const color = sym === "orb" ? TIERS[tierOf(value)].main : SYMBOL_META[sym].color;
   const held = HELD.has(state);
   return (
     <div className={`no-cell no-st-${state}${held ? " no-locked" : ""}${state === "collected" ? " no-collected" : ""}`} style={{ ["--sc" as string]: color }}>
       <div className="no-tile" />
-      <div className="no-under" />
+      {!lite && <div className="no-under" />}
       <div className="no-sym">
-        <SymbolArt id={sym} value={value} boost={boost} hot={held} />
+        <SymbolArt id={sym} value={value} boost={boost} hot={held} lite={lite} />
       </div>
       {held && (
         <>
@@ -52,74 +52,83 @@ export interface ReelHandle {
 }
 interface Plan { target: SymId[]; fillers: SymId[]; duration: number }
 
-export const Reel = forwardRef<ReelHandle, { index: number; initial: SymId[]; values: Record<string, number>; states: CellState[]; cs: number; anticipating: boolean }>(function Reel(
-  { index, initial, values, states, cs, anticipating },
-  ref,
-) {
-  const [rows, setRows] = useState<SymId[]>(initial);
-  const [plan, setPlan] = useState<Plan | null>(null);
-  const strip = useRef<HTMLDivElement>(null);
-  const done = useRef<(() => void) | null>(null);
-  const anim = useRef<Animation | null>(null);
+export const Reel = memo(
+  forwardRef<ReelHandle, { index: number; initial: SymId[]; values: Record<string, number>; states: CellState[]; cs: number; anticipating: boolean }>(function Reel(
+    { index, initial, values, states, cs, anticipating },
+    ref,
+  ) {
+    const [rows, setRows] = useState<SymId[]>(initial);
+    const [plan, setPlan] = useState<Plan | null>(null);
+    const strip = useRef<HTMLDivElement>(null);
+    const done = useRef<(() => void) | null>(null);
+    const anim = useRef<Animation | null>(null);
+    const csRef = useRef(cs);
+    csRef.current = cs;
 
-  useImperativeHandle(ref, () => ({
-    spin: (target, opts) =>
-      new Promise<void>((resolve) => {
-        done.current = resolve;
-        const fillers = Array.from({ length: opts.fillers }, (_, i) => randomFiller(index * 7 + i * 3 + Math.random() * 5));
-        setPlan({ target, fillers, duration: opts.duration });
+    useImperativeHandle(
+      ref,
+      () => ({
+        spin: (target, opts) =>
+          new Promise<void>((resolve) => {
+            done.current = resolve;
+            const fillers = Array.from({ length: opts.fillers }, (_, i) => randomFiller(index * 7 + i * 3 + Math.random() * 5));
+            setPlan({ target, fillers, duration: opts.duration });
+          }),
+        setRows: (r) => {
+          setRows(r);
+        },
       }),
-    setRows: (r) => {
-      setRows(r);
-    },
-  }));
-
-  useLayoutEffect(() => {
-    if (!plan || !strip.current) return;
-    const n = plan.fillers.length;
-    const start = `translateY(-${((n + ROWS) / (n + 2 * ROWS)) * 100}%)`;
-    const a = strip.current.animate(
-      [
-        { transform: start, easing: "cubic-bezier(.42,.08,.72,.92)" },
-        { transform: `translateY(${cs * 0.11}px)`, offset: 0.9, easing: "cubic-bezier(.3,0,.4,1)" },
-        { transform: "translateY(0)" },
-      ],
-      { duration: plan.duration, fill: "forwards" },
+      [index],
     );
-    anim.current = a;
-    let live = true;
-    a.finished
-      .then(() => {
-        if (!live) return;
-        setRows(plan.target);
-        setPlan(null);
-        const d = done.current;
-        done.current = null;
-        d?.();
-      })
-      .catch(() => {});
-    return () => {
-      live = false;
-      a.cancel();
-    };
-  }, [plan, cs]);
 
-  // if the component unmounts mid-spin, release any waiter
-  useEffect(() => () => { done.current?.(); }, []);
+    useLayoutEffect(() => {
+      if (!plan || !strip.current) return;
+      const n = plan.fillers.length;
+      const start = `translateY(-${((n + ROWS) / (n + 2 * ROWS)) * 100}%)`;
+      const a = strip.current.animate(
+        [
+          { transform: start, easing: "cubic-bezier(.42,.08,.72,.92)" },
+          { transform: `translateY(${csRef.current * 0.11}px)`, offset: 0.9, easing: "cubic-bezier(.3,0,.4,1)" },
+          { transform: "translateY(0)" },
+        ],
+        { duration: plan.duration, fill: "forwards" },
+      );
+      anim.current = a;
+      let live = true;
+      a.finished
+        .then(() => {
+          if (!live) return;
+          setRows(plan.target);
+          setPlan(null);
+          const d = done.current;
+          done.current = null;
+          d?.();
+        })
+        .catch(() => {});
+      return () => {
+        live = false;
+        a.cancel();
+      };
+    }, [plan]);
 
-  const cells = plan ? [...plan.target, ...plan.fillers, ...rows] : rows;
-  return (
-    <div className={`no-col no-reel${plan ? " spin" : ""}${anticipating ? " antic" : ""}`} style={{ ["--i" as string]: index }}>
-      <div ref={strip} className="no-strip">
-        {cells.map((s, i) => {
-          const row = plan ? (i < ROWS ? i : i >= cells.length - ROWS ? i - (cells.length - ROWS) : -1) : i;
-          const v = row >= 0 ? values[cellKey(index, row)] : undefined;
-          return <Cell key={i} sym={s} value={v ?? 1} state={plan ? "idle" : states[i] ?? "idle"} />;
-        })}
+    // if the component unmounts mid-spin, release any waiter
+    useEffect(() => () => { done.current?.(); }, []);
+
+    const cells = plan ? [...plan.target, ...plan.fillers, ...rows] : rows;
+    return (
+      <div className={`no-col no-reel${plan ? " spin" : ""}${anticipating ? " antic" : ""}`} style={{ ["--i" as string]: index }}>
+        <div ref={strip} className="no-strip">
+          {cells.map((s, i) => {
+            const isFiller = !!plan && i >= ROWS && i < cells.length - ROWS;
+            const row = plan ? (i < ROWS ? i : i >= cells.length - ROWS ? i - (cells.length - ROWS) : -1) : i;
+            const v = row >= 0 ? values[cellKey(index, row)] : undefined;
+            return <Cell key={i} sym={s} value={v ?? 1} state={plan ? "idle" : states[i] ?? "idle"} lite={isFiller} />;
+          })}
+        </div>
       </div>
-    </div>
-  );
-});
+    );
+  }),
+);
 
 /* -------------------------------- hold & respin -------------------------------- */
 export const HoldCell = memo(function HoldCell({ value, boost, state, spinning, pop }: { value?: number; boost: number; state: CellState; spinning: boolean; pop?: string }) {
@@ -133,7 +142,7 @@ export const HoldCell = memo(function HoldCell({ value, boost, state, spinning, 
 });
 
 /* ------------------------------- energy meter ------------------------------- */
-export function EnergyMeter({ count, total, od, hold, label }: { count: number; total: number; od: boolean; hold: boolean; label: string }) {
+export const EnergyMeter = memo(function EnergyMeter({ count, total, od, hold, label }: { count: number; total: number; od: boolean; hold: boolean; label: string }) {
   const lastRef = useRef(count);
   const [popIdx, setPopIdx] = useState(-1);
   useEffect(() => {
@@ -168,7 +177,7 @@ export function EnergyMeter({ count, total, od, hold, label }: { count: number; 
       </div>
     </div>
   );
-}
+});
 
 /* --------------------------------- win beams --------------------------------- */
 export function LineBeam({ line, count, color, beamKey }: { line: number; count: number; color: string; beamKey: number }) {

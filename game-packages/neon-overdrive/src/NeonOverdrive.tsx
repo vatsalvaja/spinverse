@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect as useReactLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect as useReactLayoutEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { cn, formatPoints, useGameHost, useReduceMotion } from "@spinverse/game-sdk";
 import { Ambient } from "./Ambient";
@@ -112,17 +112,26 @@ export function NeonOverdrive() {
   const majorLevel = useRef<BigLevel | null>(null);
   const modeAfter = useRef<"base" | "overdrive">("base");
   const shakeTimer = useRef<ReturnType<typeof setTimeout>>();
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const timers = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const lineKey = useRef(0);
   const csRef = useRef(72);
   const started = useRef(false);
   const bootSound = useRef(false);
+  const reelSetters = useRef(
+    Array.from({ length: REELS }, (_, i) => (h: ReelHandle | null) => {
+      reelRefs.current[i] = h;
+    }),
+  );
 
   if (!audio.current && typeof window !== "undefined") audio.current = new NeonAudio();
   csRef.current = dims.cs;
 
   const later = useCallback((fn: () => void, ms: number) => {
-    timers.current.push(setTimeout(fn, ms));
+    const id = setTimeout(() => {
+      timers.current.delete(id);
+      fn();
+    }, ms);
+    timers.current.add(id);
   }, []);
   /** Plain delay for scripted sequences. Throws once the player has left the game. */
   const nap = useCallback(async (ms: number) => {
@@ -218,37 +227,42 @@ export function NeonOverdrive() {
       clearTimeout(b1);
       clearTimeout(b2);
       pending.forEach(clearTimeout);
+      pending.clear();
       clearTimeout(shakeTimer.current);
       fx.current?.clear();
       audio.current?.destroy();
     };
   }, [wakeAudio]);
 
-  const toggleMusic = () => {
-    const next = !musicOn;
-    setMusicOn(next);
-    const a = audio.current;
-    if (a) {
-      a.unlock();
-      a.setMusic(next);
-    }
-    try {
-      localStorage.setItem("sv-no-music", next ? "on" : "off");
-    } catch {}
-  };
-  const toggleSound = () => {
-    const next = !soundOn;
-    setSoundOn(next);
-    const a = audio.current;
-    if (a) {
-      a.unlock();
-      a.setSound(next);
-      if (next) a.click();
-    }
-    try {
-      localStorage.setItem("sv-no-sound", next ? "on" : "off");
-    } catch {}
-  };
+  const toggleMusic = useCallback(() => {
+    setMusicOn((prev) => {
+      const next = !prev;
+      const a = audio.current;
+      if (a) {
+        a.unlock();
+        a.setMusic(next);
+      }
+      try {
+        localStorage.setItem("sv-no-music", next ? "on" : "off");
+      } catch {}
+      return next;
+    });
+  }, []);
+  const toggleSound = useCallback(() => {
+    setSoundOn((prev) => {
+      const next = !prev;
+      const a = audio.current;
+      if (a) {
+        a.unlock();
+        a.setSound(next);
+        if (next) a.click();
+      }
+      try {
+        localStorage.setItem("sv-no-sound", next ? "on" : "off");
+      } catch {}
+      return next;
+    });
+  }, []);
 
   // gentle machine tilt that follows the pointer
   const onPointerMove = (e: React.PointerEvent) => {
@@ -261,7 +275,6 @@ export function NeonOverdrive() {
   const bet = BET_STEPS[betIndex];
   const broke = balance < bet;
   const isFavorite = host.favorite;
-  const [shownBalance, shownWin] = [useTweenNum(balance, 0.7), useTweenNum(lastWin, lastWin > 0 ? 1.1 : 0.2)];
 
   /* ----------------------------- physical feedback ----------------------------- */
   const shakeNow = useCallback((level: 1 | 2 | 3 | 4) => {
@@ -697,11 +710,29 @@ export function NeonOverdrive() {
     return () => window.removeEventListener("keydown", on);
   }, []);
 
-  const changeBet = (d: 1 | -1) => {
-    setBetIndex((i) => Math.min(BET_STEPS.length - 1, Math.max(0, i + d)));
-    wakeAudio();
-    audio.current?.click();
-  };
+  const changeBet = useCallback(
+    (d: 1 | -1) => {
+      setBetIndex((i) => Math.min(BET_STEPS.length - 1, Math.max(0, i + d)));
+      wakeAudio();
+      audio.current?.click();
+    },
+    [wakeAudio],
+  );
+  const onFavorite = useCallback(() => host.toggleFavorite(), [host]);
+  const onInfo = useCallback(() => setInfoOpen(true), []);
+  const onSpinBtn = useCallback(() => void spinRef.current(), []);
+  const onResetBtn = useCallback(() => {
+    setBalance(startBalance.current);
+    setLamp({ text: "Demo points reset. Press SPIN.", tone: "info" });
+  }, []);
+  const lampEl = useMemo(
+    () => (
+      <span className={cn("text-[clamp(11px,1.9dvh,15px)] font-medium", lamp.tone === "win" ? "text-[#ffe08a]" : lamp.tone === "bonus" ? "text-[#ff9aea]" : "text-[#a9b8ff]")}>
+        {lamp.text}
+      </span>
+    ),
+    [lamp.tone, lamp.text],
+  );
 
   /* --------------------------------- rendering --------------------------------- */
   const cs = dims.cs;
@@ -725,7 +756,7 @@ export function NeonOverdrive() {
       <Ambient calm={calm} od={od} />
 
       <div className={cn("relative z-10 flex min-h-0 flex-1 flex-col", shake.stage)}>
-        <TopBar favorite={isFavorite} onFavorite={() => host.toggleFavorite()} onInfo={() => setInfoOpen(true)} musicOn={musicOn} onMusic={toggleMusic} soundOn={soundOn} onSound={toggleSound} />
+        <TopBar favorite={isFavorite} onFavorite={onFavorite} onInfo={onInfo} musicOn={musicOn} onMusic={toggleMusic} soundOn={soundOn} onSound={toggleSound} />
 
         <div ref={stageRef} className="relative flex min-h-0 flex-1 items-center justify-center">
           {showPylons && (
@@ -744,7 +775,7 @@ export function NeonOverdrive() {
                   {phase === "base" ? (
                     <div className="relative flex" style={{ width: cs * 5, height: cs * 4 }}>
                       {Array.from({ length: REELS }, (_, i) => (
-                        <Reel key={i} ref={(h) => { reelRefs.current[i] = h; }} index={i} initial={grid[i]} values={orbVals} states={states[i]} cs={cs} anticipating={anticipating && i === REELS - 1} />
+                        <Reel key={i} ref={reelSetters.current[i]} index={i} initial={grid[i]} values={orbVals} states={states[i]} cs={cs} anticipating={anticipating && i === REELS - 1} />
                       ))}
                     </div>
                   ) : (
@@ -792,24 +823,21 @@ export function NeonOverdrive() {
         </div>
 
         <ControlDeck
-          balance={shownBalance}
+          balance={balance}
           bet={bet}
           betLocked={spinning || locked}
           canLower={betIndex > 0}
           canRaise={betIndex < BET_STEPS.length - 1}
           onBet={changeBet}
-          win={shownWin}
+          win={lastWin}
           winLabel={winLabel}
           spinning={spinning}
           spinDisabled={spinning || locked || !!celebration || broke || phase !== "base"}
           spinLabel={spinLabel}
-          onSpin={() => void spin()}
+          onSpin={onSpinBtn}
           broke={broke && !locked}
-          onReset={() => {
-            setBalance(startBalance.current);
-            setLamp({ text: "Demo points reset. Press SPIN.", tone: "info" });
-          }}
-          lamp={<span className={cn("text-[clamp(11px,1.9dvh,15px)] font-medium", lamp.tone === "win" ? "text-[#ffe08a]" : lamp.tone === "bonus" ? "text-[#ff9aea]" : "text-[#a9b8ff]")}>{lamp.text}</span>}
+          onReset={onResetBtn}
+          lamp={lampEl}
         />
       </div>
 
@@ -842,31 +870,5 @@ export function NeonOverdrive() {
       </AnimatePresence>
     </div>
   );
-}
-
-/** Eases a displayed number toward its target. */
-function useTweenNum(target: number, seconds: number): number {
-  const [shown, setShown] = useState(target);
-  const from = useRef(target);
-  useEffect(() => {
-    if (from.current === target) return;
-    const start = from.current;
-    const t0 = performance.now();
-    let raf = 0;
-    const tick = (t: number) => {
-      const p = Math.min(1, (t - t0) / (seconds * 1000));
-      const v = start + (target - start) * (1 - Math.pow(1 - p, 3));
-      from.current = v;
-      setShown(Math.round(v));
-      if (p < 1) raf = requestAnimationFrame(tick);
-      else {
-        from.current = target;
-        setShown(target);
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, seconds]);
-  return shown;
 }
 

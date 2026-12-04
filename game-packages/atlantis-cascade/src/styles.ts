@@ -78,17 +78,19 @@ export const AC_CSS = /* css */ `
 @keyframes ac-gem-win{0%,100%{transform:rotate(-2deg) scale(1)}50%{transform:rotate(2deg) scale(1.05);filter:brightness(1.25)}}
 
 /* ------------------------------------------------------------------ tiles */
-.ac-tile{position:absolute;top:0;width:16.6667%;height:20%;pointer-events:none;will-change:transform}
-.ac-in{position:absolute;inset:3.5%;transition:opacity .35s ease,filter .35s ease,transform .3s ease;transform-origin:50% 70%}
+.ac-tile{position:absolute;top:0;width:16.6667%;height:20%;pointer-events:none;will-change:transform;contain:layout style}
+.ac-in{position:absolute;inset:3.5%;transition:opacity .35s ease,transform .3s ease;transform-origin:50% 70%}
 .ac-in .ac-land{width:100%;height:100%;transform-origin:50% 100%}
-.ac-in svg{width:100%;height:100%;display:block;overflow:visible;filter:drop-shadow(0 5px 4px rgba(0,12,28,.55))}
+.ac-in svg{width:100%;height:100%;display:block;overflow:visible}
+/* Pause internal symbol ambient sparkles/bobbing during active board drop/cascade so all 30 tiles move at 60fps */
+.ac-busy .ac-star,.ac-busy .ac-pulse,.ac-busy .ac-sweep,.ac-busy .ac-pearl-lid,.ac-busy .ac-pearl-ball,.ac-busy .ac-trident-body,.ac-busy .ac-crown-body,.ac-busy .ac-conch-body,.ac-busy .ac-crystal-body,.ac-busy .ac-scale-body,.ac-busy .ac-eye-body,.ac-busy .ac-amphora-body,.ac-busy .ac-bub,.ac-busy .ac-echo,.ac-busy .ac-facet,.ac-busy .ac-irid,.ac-busy .ac-wild-rays,.ac-busy .ac-wild-ring,.ac-busy .ac-wild-swirl,.ac-busy .ac-wild-orbit,.ac-busy .ac-scatter-ring,.ac-busy .ac-heart{animation-play-state:paused}
 .ac-land-go{animation:ac-land .52s ease-out var(--ld,0s) both}
 @keyframes ac-land{0%{transform:scale(1,1)}30%{transform:scale(1.12,.86)}58%{transform:scale(.96,1.06)}80%{transform:scale(1.02,.99)}100%{transform:scale(1,1)}}
 .ac-s-front{transform:scale(1.18);animation:ac-front 1s ease-in-out infinite}
-.ac-s-front svg{filter:drop-shadow(0 0 7px var(--g)) drop-shadow(0 0 18px var(--g)) drop-shadow(0 4px 4px rgba(0,12,28,.5))}
+.ac-s-front svg{filter:drop-shadow(0 0 12px var(--g))}
 @keyframes ac-front{0%,100%{transform:scale(1.14)}50%{transform:scale(1.24)}}
 .ac-s-dim{opacity:.33;filter:saturate(.45) brightness(.72);transform:scale(.93)}
-.ac-s-scat svg{filter:drop-shadow(0 0 8px #ff5fe0) drop-shadow(0 0 20px #b04aff)}
+.ac-s-scat svg{filter:drop-shadow(0 0 14px #ff5fe0)}
 .ac-s-scat{animation:ac-scat 1.1s ease-in-out infinite}
 @keyframes ac-scat{0%,100%{transform:scale(1.04)}50%{transform:scale(1.14)}}
 .ac-s-pop{animation:ac-pop .46s cubic-bezier(.3,.9,.4,1) forwards}
@@ -102,16 +104,15 @@ export const AC_CSS = /* css */ `
   position:relative;flex:none;width:var(--cw);margin-top:calc(var(--cw)*.032);
   padding:calc(var(--cw)*.032);border-radius:calc(var(--cw)*.05);
   background:linear-gradient(135deg,#1c7088 0%,#08293d 20%,#0d4a66 46%,#06223a 72%,#237f97 100%);
-  --gl:rgba(95,247,239,.28);
-  box-shadow:0 0 0 calc(var(--cw)*.004) #0a2233,0 0 0 calc(var(--cw)*.0085) rgba(243,207,106,.78),0 0 0 calc(var(--cw)*.012) rgba(30,16,4,.6),0 calc(var(--cw)*.03) calc(var(--cw)*.08) rgba(0,0,0,.7),0 0 calc(var(--cw)*.07) var(--gl),inset 0 calc(var(--cw)*.003) 0 rgba(180,255,255,.5),inset 0 calc(var(--cw)*-.01) calc(var(--cw)*.02) rgba(0,0,0,.5);
-  transition:box-shadow .8s ease;
+  box-shadow:0 0 0 calc(var(--cw)*.004) #0a2233,0 0 0 calc(var(--cw)*.0085) rgba(243,207,106,.78),0 0 0 calc(var(--cw)*.012) rgba(30,16,4,.6),0 calc(var(--cw)*.03) calc(var(--cw)*.08) rgba(0,0,0,.7),inset 0 calc(var(--cw)*.003) 0 rgba(180,255,255,.5),inset 0 calc(var(--cw)*-.01) calc(var(--cw)*.02) rgba(0,0,0,.5);
 }
 @container acmid (min-aspect-ratio:3/2){
   .ac-mid-in{flex-direction:row;gap:1.4cqw;padding:0 12px}
   .ac-cab{--cw:min(64cqw,calc((100cqh - 24px)*1.1));margin-top:calc(var(--cw)*.018)}
 }
-.ac-cab[data-glow=win]{--gl:rgba(255,214,120,.62)}
-.ac-cab[data-glow=bonus]{--gl:rgba(255,95,224,.55)}
+.ac-cab::after{content:"";position:absolute;inset:-4px;border-radius:calc(var(--cw)*.055);pointer-events:none;opacity:0;transition:opacity .6s ease;box-shadow:0 0 calc(var(--cw)*.07) rgba(255,214,120,.65)}
+.ac-cab[data-glow=win]::after{opacity:1}
+.ac-cab[data-glow=bonus]::after{opacity:1;box-shadow:0 0 calc(var(--cw)*.08) rgba(255,95,224,.6)}
 .ac-cab::before{content:"";position:absolute;inset:calc(var(--cw)*.012);border-radius:calc(var(--cw)*.04);border:1px solid rgba(140,255,250,.28);pointer-events:none}
 .ac-pearl-corner{position:absolute;width:calc(var(--cw)*.036);height:calc(var(--cw)*.036);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe6f3 35%,#c9b3e6 75%,#7f93c6);box-shadow:0 0 calc(var(--cw)*.02) rgba(255,220,250,.8),0 2px 4px rgba(0,0,0,.6);animation:ac-corner 4s ease-in-out infinite}
 @keyframes ac-corner{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
@@ -153,7 +154,7 @@ export const AC_CSS = /* css */ `
 @container acmid (max-aspect-ratio:3/2){.ac-hud-row{display:flex}}
 .ac-hud-side{flex:none;width:clamp(92px,13cqw,168px);flex-direction:column;align-items:center;justify-content:center;gap:1.4cqh;height:min(86cqh,46cqw)}
 .ac-hud-row{position:relative;flex:none;width:min(94cqw,640px);align-items:stretch;justify-content:space-between;gap:8px;z-index:3}
-.ac-panel{position:relative;border-radius:14px;background:linear-gradient(180deg,rgba(7,48,70,.84),rgba(2,20,34,.9));border:1px solid rgba(95,247,239,.32);box-shadow:inset 0 1px 0 rgba(190,255,255,.25),0 6px 18px rgba(0,0,0,.5),0 0 16px rgba(40,200,220,.14);backdrop-filter:blur(6px)}
+.ac-panel{position:relative;border-radius:14px;background:linear-gradient(180deg,rgba(7,48,70,.9),rgba(2,20,34,.94));border:1px solid rgba(95,247,239,.32);box-shadow:inset 0 1px 0 rgba(190,255,255,.25),0 6px 18px rgba(0,0,0,.5),0 0 16px rgba(40,200,220,.14)}
 .ac-ladder{display:flex;flex-direction:column-reverse;gap:3px;width:100%;flex:1;min-height:0;padding:8px}
 .ac-rung{flex:1;min-height:0;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:clamp(10px,1.7cqh,15px);font-weight:700;color:#5d93a8;background:rgba(4,30,46,.8);border:1px solid rgba(95,247,239,.14);transition:all .35s ease}
 .ac-rung[data-on="1"]{color:#06222c;background:linear-gradient(180deg,#e9fffd,#5ff7ef 60%,#17a5b2);border-color:#d8ffff;box-shadow:0 0 14px rgba(95,247,239,.8)}
@@ -166,7 +167,7 @@ export const AC_CSS = /* css */ `
 /* ------------------------------------------------------------------ deck */
 .ac-deck{position:relative;z-index:12;flex:none;padding:8px clamp(10px,2.4vw,36px) calc(10px + env(safe-area-inset-bottom,0px));
   border-top:1px solid rgba(95,247,239,.14);
-  background:linear-gradient(180deg,rgba(2,16,28,.4),rgba(2,16,28,.9) 24%,rgba(1,10,20,.97));backdrop-filter:blur(8px)}
+  background:linear-gradient(180deg,rgba(2,16,28,.82),rgba(2,16,28,.95) 28%,rgba(1,10,20,.98))}
 .ac-deck-in{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-areas:"bal bet win" "btns spin tools";align-items:center;gap:8px;max-width:640px;margin:0 auto}
 .d-l,.d-c,.d-r{display:contents}
 .d-bal{grid-area:bal}.d-bet{grid-area:bet}.d-win{grid-area:win}.d-btns{grid-area:btns}.d-spin{grid-area:spin}.d-tools{grid-area:tools}
