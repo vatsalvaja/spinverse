@@ -24,6 +24,13 @@ export const ART: Record<GameId, WorldAssets> = {
   skyfall: make("skyfall"),
   "tiger-clash": make("tiger-clash"),
   roulette: make("roulette"),
+  "hi-lo": {
+    back: "/local-packages/hi-lo/1.0.0/assets/thumbnail.svg",
+    mid: "/local-packages/hi-lo/1.0.0/assets/thumbnail.svg",
+    front: "/local-packages/hi-lo/1.0.0/assets/thumbnail.svg",
+    poster: "/local-packages/hi-lo/1.0.0/assets/thumbnail.svg",
+    thumb: "/local-packages/hi-lo/1.0.0/assets/thumbnail.svg",
+  },
 };
 
 export const VAULT_ART = { door: "/art/vault/door.webp", wheel: "/art/vault/wheel.webp" };

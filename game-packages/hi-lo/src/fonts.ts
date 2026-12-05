@@ -1,0 +1,12 @@
+import "@fontsource/instrument-serif/latin-400.css";
+import "@fontsource/instrument-serif/latin-400-italic.css";
+import "@fontsource/outfit/latin-400.css";
+import "@fontsource/outfit/latin-500.css";
+import "@fontsource/outfit/latin-600.css";
+import "@fontsource/outfit/latin-700.css";
+import "@fontsource/oxanium/latin-500.css";
+import "@fontsource/oxanium/latin-600.css";
+import "@fontsource/oxanium/latin-700.css";
+import "@fontsource/oxanium/latin-800.css";
+import "@fontsource/unbounded/latin-600.css";
+import "@fontsource/unbounded/latin-700.css";

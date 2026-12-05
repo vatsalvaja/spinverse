@@ -23,6 +23,7 @@ const BUILTIN_BASELINES: Record<string, GameBaseline> = {
   roulette: { dailyPlays: 430, dailyPlayers: 148, avgSeconds: 520, dailyFavorites: 12, growthSlope: 0.11 },
   skyfall: { dailyPlays: 390, dailyPlayers: 136, avgSeconds: 295, dailyFavorites: 14, growthSlope: 0.28 },
   "tiger-clash": { dailyPlays: 310, dailyPlayers: 112, avgSeconds: 260, dailyFavorites: 9, growthSlope: -0.06 },
+  "hi-lo": { dailyPlays: 340, dailyPlayers: 124, avgSeconds: 280, dailyFavorites: 11, growthSlope: 0.22 },
 };
 
 const TOTAL_HISTORY_DAYS = 180; // supports 90d + 90d previous comparison window + custom ranges

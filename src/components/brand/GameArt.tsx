@@ -24,6 +24,7 @@ const LABEL: Record<GameId, string> = {
   skyfall: "Illustration of a futuristic aircraft climbing above a midnight city skyline",
   "tiger-clash": "Illustration of a gold-rimmed card facing a blue-rimmed card in a dark arena",
   roulette: "Illustration of a mahogany roulette wheel with a brass rim and an ivory ball",
+  "hi-lo": "Illustration of ivory playing cards with emerald higher and crimson lower arrows on midnight navy felt",
 };
 
 function Pharaoh() {
@@ -329,6 +330,31 @@ function Roulette() {
   );
 }
 
+function HiLo() {
+  return (
+    <g>
+      <defs>
+        <radialGradient id="hl-art-bg" cx=".5" cy=".42" r=".7">
+          <stop offset="0" stopColor="#141e38" />
+          <stop offset="1" stopColor="#050811" />
+        </radialGradient>
+      </defs>
+      <rect width="400" height="300" fill="url(#hl-art-bg)" />
+      <g transform="translate(148 150) rotate(-8)">
+        <rect x="-46" y="-64" width="92" height="128" rx="10" fill="#faf5e8" stroke="#d4af4f" strokeWidth="2" />
+        <path d="M0 14 c-10-8-18-16-18-24 a9 9 0 0 1 18-3 a9 9 0 0 1 18 3 c0 8-8 16-18 24z" fill="#b91c2c" />
+      </g>
+      <g transform="translate(252 142) rotate(7)">
+        <rect x="-46" y="-64" width="92" height="128" rx="10" fill="#faf5e8" stroke="#e2c47a" strokeWidth="2" />
+        <path d="M0-24 c-9 12-18 20-18 28 a9 9 0 0 0 15 6 c-1 5-3 9-7 13 h20 c-4-4-6-8-7-13 a9 9 0 0 0 15-6 c0-8-9-16-18-28z" fill="#121726" />
+      </g>
+      <circle cx="200" cy="146" r="20" fill="#0b1224" stroke="#e2c47a" strokeWidth="1.5" />
+      <path d="M200 134 l7 8 h-14z" fill="#34d399" />
+      <path d="M200 158 l7-8 h-14z" fill="#fb7185" />
+    </g>
+  );
+}
+
 const ART: Record<GameId, () => JSX.Element> = {
   "pharaohs-fortune": Pharaoh,
   "atlantis-cascade": Atlantis,
@@ -336,4 +362,5 @@ const ART: Record<GameId, () => JSX.Element> = {
   skyfall: Skyfall,
   "tiger-clash": TigerClash,
   roulette: Roulette,
+  "hi-lo": HiLo,
 };

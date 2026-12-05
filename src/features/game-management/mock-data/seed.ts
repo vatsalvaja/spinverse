@@ -45,6 +45,7 @@ interface BuiltInPlan {
   pending?: Release;
   /** version the demo player has cached; defaults to the latest release */
   playerVersion?: string;
+  orientation?: ManagedGame["orientation"];
 }
 
 const BUILT_IN: BuiltInPlan[] = [
@@ -88,6 +89,11 @@ const BUILT_IN: BuiltInPlan[] = [
     id: "roulette",
     releases: [{ v: "1.0.0", date: "2026-11-20T09:00:00Z", mb: 36.9, notes: "Launch release: European single-zero roulette with the full betting table." }],
   },
+  {
+    id: "hi-lo",
+    releases: [{ v: "1.0.0", date: "2026-12-05T09:00:00Z", mb: 0.7, notes: "Launch release: 52-card prediction with streaks, push rule and demo multipliers." }],
+    orientation: "both",
+  },
 ];
 
 function builtIn(plan: BuiltInPlan, order: number): ManagedGame {
@@ -107,7 +113,7 @@ function builtIn(plan: BuiltInPlan, order: number): ManagedGame {
     description: g.description,
     developer: "SPINVERSE Studios",
     thumbnail: ART[g.id].poster,
-    orientation: "landscape",
+    orientation: plan.orientation ?? "landscape",
     compatibility: { platforms: ["desktop", "tablet", "mobile"], minBrowser: "Chrome 110+" },
     config: { visibility: "public", featured: g.featured, enabled: true, displayOrder: order, minClientVersion: "1.0.0" },
     versions: pending ? [...versions, pending] : versions,
@@ -179,7 +185,7 @@ export function buildSeed(): GmData {
       hue: 8,
       release: { v: "0.9.0", date: "2026-11-15T10:00:00Z", mb: 22.4, notes: "Release candidate: vault reveal animation and tiered prizes." },
       publishing: "draft",
-      order: 7,
+      order: 8,
     }),
     extra({
       id: "lucky-lanterns",
@@ -191,7 +197,7 @@ export function buildSeed(): GmData {
       release: { v: "1.0.0", date: "2026-11-10T09:30:00Z", mb: 18.7, notes: "First production build." },
       installed: true,
       publishing: "unpublished",
-      order: 8,
+      order: 9,
     }),
     extra({
       id: "midnight-poker",
@@ -203,7 +209,7 @@ export function buildSeed(): GmData {
       release: { v: "0.4.2", date: "2026-11-13T15:10:00Z", mb: 27.9, notes: "Early build. Heads-up table and chip animations." },
       scenario: "missing-manifest",
       publishing: "draft",
-      order: 9,
+      order: 10,
     }),
   ];
 

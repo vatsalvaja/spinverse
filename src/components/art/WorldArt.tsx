@@ -28,7 +28,7 @@ function Fx({ gameId }: { gameId: GameId }) {
  */
 export function WorldArt({ gameId, lite = false, thumb = false, priority = false, className, particles = true }: { gameId: GameId; lite?: boolean; thumb?: boolean; priority?: boolean; className?: string; particles?: boolean }) {
   const a = ART[gameId];
-  if (lite) {
+  if (lite || a.back === a.poster) {
     return (
       <div className={cn("absolute inset-0 overflow-hidden", className)} aria-hidden>
         <div className="absolute inset-[-3%]">

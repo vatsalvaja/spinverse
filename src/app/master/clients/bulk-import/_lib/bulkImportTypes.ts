@@ -77,6 +77,13 @@ export type CsvColumn = (typeof CSV_COLUMNS)[number];
 export const CSV_REQUIRED_COLUMNS: CsvColumn[] = ["name", "username", "password"];
 export const CSV_OPTIONAL_COLUMNS: CsvColumn[] = ["email"];
 
+export interface ColumnMapping {
+  name: string | null;
+  username: string | null;
+  password: string | null;
+  email: string | null;
+}
+
 /** Human-readable column labels for the CSV template header. */
 export const CSV_COLUMN_LABELS: Record<CsvColumn, string> = {
   name: "name",

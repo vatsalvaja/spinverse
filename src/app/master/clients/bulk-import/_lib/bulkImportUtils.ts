@@ -5,6 +5,7 @@
 
 import type { Account, AccessData } from "@/features/access/types";
 import type {
+  ColumnMapping,
   RawClientRow,
   ValidatedClientRow,
   FieldErrors,
@@ -114,12 +115,7 @@ function parseCsvRow(line: string): string[] {
 /* COLUMN MAPPING                                                       */
 /* ------------------------------------------------------------------ */
 
-export interface ColumnMapping {
-  name: string | null;
-  username: string | null;
-  password: string | null;
-  email: string | null;
-}
+export type { ColumnMapping };
 
 const ALIASES: Record<string, keyof ColumnMapping> = {
   name: "name",

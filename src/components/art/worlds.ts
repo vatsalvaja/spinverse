@@ -80,4 +80,15 @@ export const WORLD: Record<GameId, WorldTheme> = {
     mood: "Black and charcoal, green felt, champagne gold",
     ctaText: "#1c1405",
   },
+  "hi-lo": {
+    titleClass: "font-display font-extrabold tracking-[0.14em] text-white",
+    shapeClass: "rounded-[1.6rem]",
+    primary: "#e2c47a",
+    secondary: "#10b981",
+    deep: "#050811",
+    glow: "rgba(226,196,122,.4)",
+    kicker: "High Stakes Precision",
+    mood: "Midnight navy, champagne gold, emerald and crimson",
+    ctaText: "#1c1303",
+  },
 };

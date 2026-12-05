@@ -67,7 +67,7 @@ interface UseBulkImportReturn {
   processTotal: number;
   results: ImportResultRow[];
   lastSession: ImportSession | null;
-  runImport: () => void;
+  runImport: () => Promise<void>;
 
   // Downloads
   downloadValidationReport: () => void;

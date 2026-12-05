@@ -17,14 +17,27 @@ let loaded = false;
 const listeners = new Set<() => void>();
 
 function normalize(data: GmData): GmData {
+  // Merge any built-in games added after this browser first persisted the store, without touching existing records.
+  const seed = buildSeed();
+  const existingIds = new Set(data.games.map((g) => g.id));
+  const missingGames = seed.games.filter((g) => g.builtIn && !existingIds.has(g.id));
+  const installedIds = new Set(data.playerInstalls.map((r) => r.gameId));
+  const missingInstalls = seed.playerInstalls.filter(
+    (r) => missingGames.some((g) => g.id === r.gameId) && !installedIds.has(r.gameId),
+  );
+
   // A page reload mid-install cannot resume, so surface it as a failed install that can be retried.
   return {
     ...data,
-    games: data.games.map((g) =>
-      g.installation.status === "installing"
-        ? { ...g, installation: { ...g.installation, status: "failed" as const, failureReason: "Installation was interrupted. Start it again." } }
-        : g,
-    ),
+    games: [
+      ...data.games.map((g) =>
+        g.installation.status === "installing"
+          ? { ...g, installation: { ...g.installation, status: "failed" as const, failureReason: "Installation was interrupted. Start it again." } }
+          : g,
+      ),
+      ...missingGames,
+    ],
+    playerInstalls: [...data.playerInstalls, ...missingInstalls],
   };
 }
 

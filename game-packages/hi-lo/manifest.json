@@ -1,0 +1,22 @@
+{
+  "gameId": "hi-lo",
+  "name": "HI-LO",
+  "version": "1.0.0",
+  "entryPoint": "index.html",
+  "description": "Predict whether the next card is higher or lower, build streaks, and climb demo multipliers. Free demo credits only.",
+  "assets": {
+    "thumbnail": "assets/thumbnail.svg"
+  },
+  "compatibility": {
+    "minBrowser": "Chrome 110",
+    "platforms": [
+      "desktop",
+      "tablet",
+      "mobile"
+    ],
+    "orientation": "both"
+  },
+  "build": {
+    "outDir": "dist"
+  }
+}

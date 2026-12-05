@@ -39,6 +39,11 @@ export const FEATURES: Record<GameId, Feature[]> = {
     { title: "Chips with undo, clear and repeat", text: "Stack chips on as many positions as you like, take the last one back, clear the table or repeat the previous round.", icon: Coins },
     { title: "A wheel that plays out", text: "The wheel and ball turn in opposite directions, slow down and settle into the exact pocket the game drew.", icon: CircleDot },
   ],
+  "hi-lo": [
+    { title: "52-card deck with push rule", text: "Each round deals from a shuffled 52-card deck without replacement. Matching rank is a Push that preserves your streak.", icon: Layers },
+    { title: "Rising streak multipliers", text: "Every consecutive correct HIGHER or LOWER prediction advances you up the transparent demo multiplier ladder.", icon: TrendingUp },
+    { title: "Collect anytime or press on", text: "Bank your demo reward after any successful prediction or risk your streak for the next multiplier tier.", icon: Coins },
+  ],
 };
 
 /** Explore filters mapped onto the categories the three launch games actually have. */

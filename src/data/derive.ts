@@ -99,10 +99,12 @@ export function gameStats(txs: Transaction[]) {
     skyfall: { sessions: 0, spins: 0, players: new Set(), spent: 0, returned: 0 },
     "tiger-clash": { sessions: 0, spins: 0, players: new Set(), spent: 0, returned: 0 },
     roulette: { sessions: 0, spins: 0, players: new Set(), spent: 0, returned: 0 },
+    "hi-lo": { sessions: 0, spins: 0, players: new Set(), spent: 0, returned: 0 },
   };
   for (const t of txs) {
     if (t.status !== "completed" || !t.game) continue;
     const s = stats[t.game];
+    if (!s) continue;
     s.players.add(t.userId);
     if (t.type === "spent") {
       s.sessions += 1;

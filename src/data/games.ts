@@ -141,6 +141,26 @@ export const GAMES: Game[] = [
     accent: "#c9a24b",
     accentSoft: "rgba(201,162,75,.25)",
   },
+  {
+    id: "hi-lo",
+    name: "HI-LO",
+    tagline: "Read the card. Call the turn. Build the streak.",
+    description:
+      "Predict whether the next card from a fresh 52-card deck ranks higher or lower. Equal ranks push to preserve your streak as demo multipliers climb. Free demo credits only.",
+    theme: "Luxury card table",
+    concept: "Card prediction",
+    category: "Table Games",
+    tags: ["52-card deck", "Higher / Lower", "Streak multipliers"],
+    grid: "52 cards",
+    volatility: "Medium",
+    rating: 4.8,
+    playersNow: 688,
+    releasedAt: "2026-12-05",
+    featured: true,
+    isNew: true,
+    accent: "#e2c47a",
+    accentSoft: "rgba(226,196,122,.25)",
+  },
 ];
 
 export const GAME_BY_ID: Record<GameId, Game> = Object.fromEntries(GAMES.map((g) => [g.id, g])) as Record<GameId, Game>;
